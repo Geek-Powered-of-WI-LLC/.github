@@ -195,8 +195,8 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     svg, mobile_svg = render(showcase), render(showcase, mobile=True)
     ET.fromstring(svg)
     ET.fromstring(mobile_svg)
-    # GitHub drops query strings from relative profile asset links. Put the
-    # version in each filename so changes get a fresh URL in the public README.
+    # Give changed assets a new URL, independent of caches for existing raw
+    # GitHub URLs.
     desktop_version = sha256(svg.encode("utf-8")).hexdigest()[:16]
     mobile_version = sha256(mobile_svg.encode("utf-8")).hexdigest()[:16]
     desktop_name = f"profile-{desktop_version}.svg"
