@@ -1,7 +1,7 @@
 <!-- PORTFOLIO:START -->
 <picture>
   <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">
-  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. Software, AI systems &amp; managed hosting. What we build: AI &amp; agent engineering: Agent workflows and automation (Python · MCP); Software engineering: Custom applications and websites (Go · PHP · Vue); Infrastructure: Hosting, networks and managed IT (Linux · Proxmox · Docker); Data &amp; integrations: Data pipelines &amp; API integrations (SQL · REST APIs). Engineering principles: Security &amp; reliability: Secure design, access control, tests, recovery.; Accessibility &amp; interoperability: Accessible design, open protocols.. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Full profile and individual project descriptions are available below.">
+  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. Software, AI systems &amp; managed hosting. What we build: AI &amp; automation: Agent workflows and automation; Software &amp; web: Custom applications and websites; Infrastructure &amp; hosting: Hosting, networks and managed IT; Data &amp; integrations: Data pipelines &amp; API integrations. Engineering stack: AI &amp; agent engineering: MCP · OpenClaw, Agent orchestration · Model integrations; Software engineering: Python · Go · PHP, JavaScript · Vue · Node.js; Data &amp; integrations: SQL · REST APIs, Data pipelines; Infrastructure: Linux · Proxmox, Docker · NGINX; Platform engineering: GitHub Actions · CI/CD, Deployment automation. Security: Secure by design: Security-conscious design and code.; Access control: Identity, authorization, least privilege.; Defense in depth: App and infrastructure protection.; Supply chain security: Dependencies and controlled changes. Reliability: Verified engineering: Regression tests and acceptance criteria.; Controlled delivery: Reviewed changes and validated releases.; Operational visibility: System health and diagnostic monitoring.; Recoverability: Backup architecture and recovery validation. Practices vary by project and scope. Standards and interoperability: Proposed engineering targets: WCAG 2.2 AA — accessibility, OWASP ASVS — application security, NIST SSDF — secure development; Verified experience: Accessibility — keyboard, focus and contrast, OAuth 2.0 / OIDC — identity, MCP — tool integrations; Planned architecture: OpenAPI 3.1 — API contracts, JSON Schema — data validation. Project-specific; no certification claimed. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Full profile and individual project descriptions are available below.">
 </picture>
 
 <p align="left"><strong><a href="https://geekpowered.com/consultation/">Contact Us</a> · <a href="https://geekpowered.com/">Who We Are</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></strong></p>
@@ -11,46 +11,41 @@
 <p><strong>Geek Powered — Build. Host. Secure. Automate.</strong> Software, AI systems &amp; managed hosting.</p>
 <p><strong>What we build</strong></p>
 <ul>
-<li><strong>AI &amp; agent engineering</strong> — Agent workflows and automation (Python · MCP)</li>
-<li><strong>Software engineering</strong> — Custom applications and websites (Go · PHP · Vue)</li>
-<li><strong>Infrastructure</strong> — Hosting, networks and managed IT (Linux · Proxmox · Docker)</li>
-<li><strong>Data &amp; integrations</strong> — Data pipelines &amp; API integrations (SQL · REST APIs)</li>
+<li><strong>AI &amp; automation</strong> — Agent workflows and automation</li>
+<li><strong>Software &amp; web</strong> — Custom applications and websites</li>
+<li><strong>Infrastructure &amp; hosting</strong> — Hosting, networks and managed IT</li>
+<li><strong>Data &amp; integrations</strong> — Data pipelines &amp; API integrations</li>
 </ul>
 <p><strong>Engineering stack</strong></p>
 <ul>
-<li><strong>AI &amp; agent engineering</strong> — Agent orchestration — Model integration — MCP protocol · OpenClaw framework</li>
+<li><strong>AI &amp; agent engineering</strong> — MCP · OpenClaw — Agent orchestration · Model integrations</li>
 <li><strong>Software engineering</strong> — Python · Go · PHP — JavaScript · Vue · Node.js</li>
-<li><strong>Data &amp; integrations</strong> — SQL &amp; data pipelines — REST API integrations</li>
+<li><strong>Data &amp; integrations</strong> — SQL · REST APIs — Data pipelines</li>
 <li><strong>Infrastructure</strong> — Linux · Proxmox — Docker · NGINX</li>
 <li><strong>Platform engineering</strong> — GitHub Actions · CI/CD — Deployment automation</li>
 </ul>
-<p><strong>Engineering principles</strong></p>
-<ul>
-<li><strong>Security &amp; reliability</strong> — Secure design, access control, tests, recovery.</li>
-<li><strong>Accessibility &amp; interoperability</strong> — Accessible design, open protocols.</li>
-</ul>
-<p>These are project-specific engineering priorities, not universal controls.</p>
 <p><strong>Security</strong></p>
 <ul>
-<li><strong>Secure design</strong> — Security-conscious architecture and code.</li>
-<li><strong>Access control</strong> — Identity, authorization &amp; least privilege.</li>
+<li><strong>Secure by design</strong> — Security-conscious design and code.</li>
+<li><strong>Access control</strong> — Identity, authorization, least privilege.</li>
 <li><strong>Defense in depth</strong> — App and infrastructure protection.</li>
-<li><strong>Supply chain</strong> — Dependency review and safe updates.</li>
+<li><strong>Supply chain security</strong> — Dependencies and controlled changes.</li>
 </ul>
 <p><strong>Reliability</strong></p>
 <ul>
-<li><strong>Verified changes</strong> — Regression tests and acceptance criteria.</li>
-<li><strong>Controlled delivery</strong> — Change review and deployment checks.</li>
+<li><strong>Verified engineering</strong> — Regression tests and acceptance criteria.</li>
+<li><strong>Controlled delivery</strong> — Reviewed changes and validated releases.</li>
 <li><strong>Operational visibility</strong> — System health and diagnostic monitoring.</li>
-<li><strong>Recovery readiness</strong> — Backups and restore verification.</li>
+<li><strong>Recoverability</strong> — Backup architecture and recovery validation.</li>
 </ul>
+<p>Practices vary by project and scope.</p>
 <p><strong>Standards &amp; interoperability</strong></p>
 <ul>
-<li><strong>Engineering targets</strong> — WCAG 2.2 AA — accessibility, OWASP ASVS — application security, NIST SSDF — secure development</li>
-<li><strong>Protocols in use</strong> — OAuth 2.0 / OIDC — identity, MCP — model integration</li>
+<li><strong>Proposed engineering targets</strong> — WCAG 2.2 AA — accessibility, OWASP ASVS — application security, NIST SSDF — secure development</li>
+<li><strong>Verified experience</strong> — Accessibility — keyboard, focus and contrast, OAuth 2.0 / OIDC — identity, MCP — tool integrations</li>
 <li><strong>Planned architecture</strong> — OpenAPI 3.1 — API contracts, JSON Schema — data validation</li>
 </ul>
-<p>Project-specific targets, not certifications.</p>
+<p>Project-specific; no certification claimed.</p>
 </details>
 
 <details>

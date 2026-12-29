@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, PRINCIPLES, TYPE, TAGLINE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
+from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, ASSURANCE_NOTE, TYPE, TAGLINE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
 from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
@@ -106,7 +106,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn(f'M3 0V{root.attrib["height"]}', svg)
             self.assertEqual(len(STACK), 5)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
-            self.assertIn("Engineering principles", root.find("s:title",NS).text)
+            self.assertIn("Engineering stack", root.find("s:title",NS).text)
             self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("capability-")]),4)
             self.assertNotIn("Build with us", svg)
             self.assertIn('mask="url(#edges)"',svg)
@@ -119,21 +119,29 @@ class PortfolioTests(unittest.TestCase):
         for mobile in (False, True):
             root = ET.fromstring(render(projects,mobile))
             visible = ["".join(t.itertext()) for t in root.findall(".//s:text",NS)]
-            headings = ["What we build","Engineering principles","Portfolio"]
+            all_text = " ".join(visible)
+            headings = ["What we build","Engineering stack","Security","Reliability",
+                        "Standards & interoperability","Portfolio"]
             self.assertEqual([s for s in visible if s in headings],headings)
-            for title,lines,tools in FEATURES:
+            for title,lines in FEATURES:
                 self.assertIn(title,visible)
                 self.assertTrue(all(line in visible for line in lines))
-                self.assertIn(tools,visible)
-            for label,detail in PRINCIPLES:
-                self.assertIn(label," ".join(visible))
-                self.assertIn(detail," ".join(visible))
-            # Size budget for the representative seven-project fixture, scaled
-            # to the screenshot reference and narrow mobile content widths.
+            self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("discipline-")]),5)
+            for title,items in STACK:
+                self.assertIn(title,visible)
+                for item in items:
+                    self.assertIn(item,all_text)
+            for title,lines in SECURITY + RELIABILITY:
+                self.assertIn(title,visible)
+                self.assertIn(" ".join(lines),all_text)
+            for label in (ASSURANCE_NOTE,STANDARDS_NOTE):
+                self.assertIn(label,visible)
+            for label,items in STANDARDS:
+                self.assertIn(label,visible)
+            # Size budget for the full engineering profile. This preserves
+            # the approved categories but rules out the older 2,000px desktop.
             scale = (328 if mobile else 520) / int(root.attrib["width"])
-            self.assertLessEqual(int(root.attrib["height"]) * scale, 850 if mobile else 680)
-            self.assertNotIn("Planned architecture",visible)
-            self.assertNotIn("Engineering targets",visible)
+            self.assertLessEqual(int(root.attrib["height"]) * scale, 1660 if mobile else 1300)
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
             (root/"profile/assets").mkdir(parents=True)
@@ -141,20 +149,16 @@ class PortfolioTests(unittest.TestCase):
             update(projects,root)
             readme=(root/"profile/README.md").read_text()
             from html import escape
-            for title,lines,tools in FEATURES:
+            for title,lines in FEATURES + STACK + SECURITY + RELIABILITY:
                 self.assertIn(escape(title),readme)
-                self.assertIn(escape(tools),readme)
-            for label,detail in PRINCIPLES:
-                self.assertIn(escape(label),readme)
-                self.assertIn(escape(detail),readme)
-            for title,lines in SECURITY + RELIABILITY:
-                self.assertIn(escape(title),readme)
-                self.assertIn(escape(" ".join(lines)),readme)
+                for line in lines:
+                    self.assertIn(escape(line),readme)
             for group,items in STANDARDS:
                 self.assertIn(group,readme)
                 for item in items:
                     self.assertIn(item,readme)
             self.assertIn(STANDARDS_NOTE,readme)
+            self.assertIn(ASSURANCE_NOTE,readme)
             self.assertNotIn("SOC 2",readme)
 
     def test_type_hierarchy_and_project_metadata(self):
@@ -169,13 +173,10 @@ class PortfolioTests(unittest.TestCase):
                 heading = by_text["What we build"]
                 cap = by_text[FEATURES[0][0]]
                 body = by_text[FEATURES[0][1][0]]
-                tech = by_text[FEATURES[0][2]]
                 self.assertGreater(size(tagline),size(heading))
                 self.assertGreater(size(heading),size(cap))
                 self.assertGreater(size(cap),size(body))
-                self.assertGreater(size(body),size(tech))
                 self.assertEqual(body.get("font-weight"),"400")
-                self.assertEqual(tech.get("font-weight"),"400")
                 track = root.find(".//s:g[@class='track']",NS)
                 for project,slide in zip(projects,track):
                     lines = slide.findall("s:text",NS)

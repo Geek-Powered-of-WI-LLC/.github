@@ -31,39 +31,44 @@ COMPANY_URL = "https://geekpowered.com/"
 PORTFOLIO_URL = "https://geekpowered.com/portfolio/"
 # One content model for both image layouts and the real Markdown text.
 STACK = (
-    ("AI & agent engineering", ("Agent orchestration", "Model integration", "MCP protocol · OpenClaw framework")),
+    ("AI & agent engineering", ("MCP · OpenClaw", "Agent orchestration · Model integrations")),
     ("Software engineering", ("Python · Go · PHP", "JavaScript · Vue · Node.js")),
-    ("Data & integrations", ("SQL & data pipelines", "REST API integrations")),
+    ("Data & integrations", ("SQL · REST APIs", "Data pipelines")),
     ("Infrastructure", ("Linux · Proxmox", "Docker · NGINX")),
     ("Platform engineering", ("GitHub Actions · CI/CD", "Deployment automation")),
 )
 
 SECURITY = (
-    ("Secure design", ("Security-conscious", "architecture and code.")),
-    ("Access control", ("Identity, authorization", "& least privilege.")),
-    ("Defense in depth", ("App and infrastructure", "protection.")),
-    ("Supply chain", ("Dependency review", "and safe updates.")),
+    ("Secure by design", ("Security-conscious design and code.",)),
+    ("Access control", ("Identity, authorization, least privilege.",)),
+    ("Defense in depth", ("App and infrastructure protection.",)),
+    ("Supply chain security", ("Dependencies and controlled changes.",)),
 )
 
 RELIABILITY = (
-    ("Verified changes", ("Regression tests and", "acceptance criteria.")),
-    ("Controlled delivery", ("Change review", "and deployment checks.")),
-    ("Operational visibility", ("System health and", "diagnostic monitoring.")),
-    ("Recovery readiness", ("Backups and restore", "verification.")),
+    ("Verified engineering", ("Regression tests and acceptance criteria.",)),
+    ("Controlled delivery", ("Reviewed changes and validated releases.",)),
+    ("Operational visibility", ("System health and diagnostic monitoring.",)),
+    ("Recoverability", ("Backup architecture and recovery validation.",)),
 )
 
-# Targets, implemented protocols and planned specifications have distinct
-# statuses. The copy explains their purpose without implying certification.
+# Experience, proposed engineering targets and planned architecture are
+# separate statuses; none is a claim of company-wide compliance.
 STANDARDS = (
-    ("Engineering targets", (
+    ("Proposed engineering targets", (
         "WCAG 2.2 AA — accessibility",
         "OWASP ASVS — application security",
         "NIST SSDF — secure development",
     )),
-    ("Protocols in use", ("OAuth 2.0 / OIDC — identity", "MCP — model integration")),
+    ("Verified experience", (
+        "Accessibility — keyboard, focus and contrast",
+        "OAuth 2.0 / OIDC — identity",
+        "MCP — tool integrations",
+    )),
     ("Planned architecture", ("OpenAPI 3.1 — API contracts", "JSON Schema — data validation")),
 )
-STANDARDS_NOTE = "Project-specific targets, not certifications."
+STANDARDS_NOTE = "Project-specific; no certification claimed."
+ASSURANCE_NOTE = "Practices vary by project and scope."
 
 
 def text(x, y, content, size=20, color=INK, weight=400, anchor="start"):
@@ -142,68 +147,139 @@ def heading(title, w):
     return text(MARGIN,32,title,font("section", w == MOBILE_WIDTH),INK,600)
 
 
-# The main graphic is an editorial summary, not an inventory. Keep each
-# capability with the technologies that illustrate it; retain the wider stack
-# and the scope-qualified assurance details in the HTML text alternative.
+# Service-oriented capabilities introduce what we deliver; the next
+# section describes the disciplines and tools, without repeating them here.
 FEATURES = (
-    ("AI & agent engineering", ("Agent workflows and automation",), "Python · MCP"),
-    ("Software engineering", ("Custom applications and websites",), "Go · PHP · Vue"),
-    ("Infrastructure", ("Hosting, networks and managed IT",), "Linux · Proxmox · Docker"),
-    ("Data & integrations", ("Data pipelines & API integrations",), "SQL · REST APIs"),
+    ("AI & automation", ("Agent workflows and automation",)),
+    ("Software & web", ("Custom applications and websites",)),
+    ("Infrastructure & hosting", ("Hosting, networks and managed IT",)),
+    ("Data & integrations", ("Data pipelines & API integrations",)),
 )
-PRINCIPLES = (
-    ("Security & reliability", "Secure design, access control, tests, recovery."),
-    ("Accessibility & interoperability", "Accessible design, open protocols."),
-)
+
+
+def columns(w):
+    return MARGIN, MARGIN + (w-2*MARGIN+24)//2
+
+
+def group(x, y, label, lines, mobile=False, label_size=None):
+    """Editorial label and regular-weight supporting lines, no card chrome."""
+    out = text(x,y,label,label_size or font("capability",mobile),INK,600)
+    for j,line in enumerate(lines):
+        out += text(x,y+26+j*25,line,font("body",mobile),MUTED,400)
+    return out
 
 
 @lru_cache(maxsize=2)
 def capabilities(mobile=False):
     w = MOBILE_WIDTH if mobile else DESKTOP_WIDTH
     body = heading("What we build", w)
-    # One common outer margin; consistent columns without cards or separators.
-    column_step = (w-2*MARGIN+24)//2
-    for i, (title, lines, tools) in enumerate(FEATURES):
-        x = MARGIN if mobile else MARGIN + (i % 2) * column_step
-        y = 69 + (i if mobile else i // 2) * (86 if mobile else 91)
-        body += f'<g id="capability-{i}">'
-        body += text(x,y,title,font("capability",mobile),INK,600)
-        body += text(x,y+26,lines[0],font("body",mobile),MUTED,400)
-        body += text(x,y+50,tools,font("metadata",mobile),DETAIL,400)
-        body += '</g>'
-    return (397 if mobile else 235), body
+    for i,(label,lines) in enumerate(FEATURES):
+        x = MARGIN if mobile else columns(w)[i%2]
+        y = 68+(i if mobile else i//2)*(69 if mobile else 71)
+        body += f'<g id="capability-{i}">'+group(x,y,label,lines,mobile)+'</g>'
+    return (326 if mobile else 193),body
 
 
 @lru_cache(maxsize=2)
-def principles(mobile=False):
+def engineering_stack(mobile=False):
     w = MOBILE_WIDTH if mobile else DESKTOP_WIDTH
-    body = heading("Engineering principles", w)
-    # Editorial statements, not left/right table cells. Mobile wraps under
-    # each label and preserves the same content and typographic hierarchy.
-    for i, (label, detail) in enumerate(PRINCIPLES):
+    body = heading("Engineering stack",w)
+    # Lead with AI: verified capabilities and tools receive one full-width
+    # row, while the other four disciplines form an open desktop grid.
+    # No competing accent on each technology or invented badge.
+    label,lines = STACK[0]
+    # A single editorial lead for AI makes the discipline unmistakable;
+    # all four other groups are open columns/rows, not a card grid.
+    lead_y=44
+    lead_h=98 if mobile else 78
+    body += f'<rect x="{MARGIN}" y="{lead_y}" width="{w-2*MARGIN}" height="{lead_h}" rx="8" fill="#202329"/>'
+    body += f'<g id="discipline-0">'+group(MARGIN+12,lead_y+26,label,lines if mobile else ("MCP · OpenClaw · Agent orchestration · Model integrations",),mobile)+'</g>'
+    if mobile:
+        y=lead_y+lead_h+32
+        for i,(label,lines) in enumerate(STACK[1:],1):
+            detail=" · ".join(lines)
+            visible=(detail,) if i in (2,3) else lines
+            body += f'<g id="discipline-{i}">'+group(MARGIN,y,label,visible,mobile)+'</g>'
+            y += 26+(len(visible)-1)*25+33
+        return y-8,body
+    for i,(label,lines) in enumerate(STACK[1:],1):
+        x = columns(w)[(i-1)%2]
+        y = 149+((i-1)//2)*88
+        body += f'<g id="discipline-{i}">'+group(x,y,label,lines,False)+'</g>'
+    return 309,body
+
+
+def assurance_column(x, y, title, pillars, mobile):
+    # Separate Security and Reliability headings, with one semantic icon
+    # each. Same rhythm and scale, no additional boxes or dividers.
+    out = text(x,y,title,font("section",mobile),INK,600)
+    icon_x = x+(142 if title=="Security" else 163)
+    if title=="Security":
+        out += f'<g transform="translate({icon_x} {y-22})" fill="none" stroke="{ORANGE}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 22 6v6c0 6-4.5 10-10 13C6.5 22 2 18 2 12V6Z"/><path d="m7 13 3 3 7-7"/></g>'
+    else:
+        out += f'<g transform="translate({icon_x} {y-22})" fill="none" stroke="{ORANGE}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M0 14h5l4-9 6 18 4-9h6"/></g>'
+    pos=y+39
+    for label,lines in pillars:
         if mobile:
-            y = 67 + i * 83
-            body += text(MARGIN,y,label,font("capability",mobile),INK,600)
-            lines = textwrap.wrap(detail, width=35)
-            for j,line in enumerate(lines):
-                body += text(MARGIN,y+25+j*24,line,font("body",mobile),MUTED,400)
+            single = " ".join(lines)
+            # Preserve the exact wording; avoid squeezing in two narrow columns.
+            visible = textwrap.wrap(single,width=40,break_on_hyphens=False)
         else:
-            # Inline lead-in keeps the words connected rather than creating a
-            # separate label and right-justified column.
-            body += f'<text x="{MARGIN}" y="{66+i*33}" font-family="Arial,Helvetica,sans-serif" font-size="{font("body")}" fill="{MUTED}"><tspan fill="{INK}" font-weight="600">{escape(label)}</tspan><tspan dx="8">— {escape(detail)}</tspan></text>'
-    return (197 if mobile else 124), body
+            visible = textwrap.wrap(" ".join(lines),width=30,break_on_hyphens=False)
+        out += group(x,pos,label,visible,mobile,label_size=22 if not mobile else 23)
+        pos += 26 + (len(visible)-1)*25 + 30
+    return pos,out
+
+
+@lru_cache(maxsize=2)
+def assurance(mobile=False):
+    w = MOBILE_WIDTH if mobile else DESKTOP_WIDTH
+    if mobile:
+        end,security_body=assurance_column(MARGIN,32,"Security",SECURITY,True)
+        end,reliability_body=assurance_column(MARGIN,end+20,"Reliability",RELIABILITY,True)
+        body=security_body+reliability_body
+    else:
+        end,security_body=assurance_column(columns(w)[0],32,"Security",SECURITY,False)
+        end2,reliability_body=assurance_column(columns(w)[1],32,"Reliability",RELIABILITY,False)
+        end=max(end,end2)
+        body=security_body+reliability_body
+    body += text(MARGIN,end-9,ASSURANCE_NOTE,font("metadata",mobile),DETAIL)
+    return end+14,body
+
+
+@lru_cache(maxsize=2)
+def standards(mobile=False):
+    w = MOBILE_WIDTH if mobile else DESKTOP_WIDTH
+    body = heading("Standards & interoperability",w)
+    # Explicit, plainly labeled statuses. Each line has meaning, rather
+    # than a wall of acronyms or an implied certification badge.
+    summaries = (
+        ("WCAG 2.2 AA · OWASP ASVS", "NIST SSDF"),
+        ("Accessibility work", "OAuth 2.0 / OIDC · MCP"),
+        ("OpenAPI 3.1 · JSON Schema",),
+    )
+    y=68
+    for (label,_),summary in zip(STANDARDS,summaries):
+        lines=summary if mobile else (" · ".join(summary),)
+        body += group(MARGIN,y,label,lines,mobile)
+        y += 26 + (len(lines)-1)*25 + 38
+    body += text(MARGIN,y-4,STANDARDS_NOTE,font("metadata",mobile),DETAIL)
+    return y+19,body
 
 
 def profile_description(project_titles):
     """Use the same description for the SVG title and GitHub image alternative."""
-    capabilities_text = "; ".join(
-        f"{title}: {' '.join(lines)} ({tools})" for title, lines, tools in FEATURES
-    )
+    capabilities_text = "; ".join(f"{label}: {' '.join(lines)}" for label,lines in FEATURES)
+    stack_text = "; ".join(f"{label}: {', '.join(lines)}" for label,lines in STACK)
+    security_text = "; ".join(f"{label}: {' '.join(lines)}" for label,lines in SECURITY)
+    reliability_text = "; ".join(f"{label}: {' '.join(lines)}" for label,lines in RELIABILITY)
+    standard_text = "; ".join(f"{label}: {', '.join(items)}" for label,items in STANDARDS)
     return (
         f"Geek Powered — {TAGLINE} {INTRO} What we build: {capabilities_text}. "
-        + "Engineering principles: "
-        + "; ".join(f"{label}: {detail}" for label, detail in PRINCIPLES)
-        + ". Portfolio: " + "; ".join(project_titles)
+        f"Engineering stack: {stack_text}. Security: {security_text} "
+        f"Reliability: {reliability_text} {ASSURANCE_NOTE} "
+        f"Standards and interoperability: {standard_text}. {STANDARDS_NOTE} "
+        + "Portfolio: " + "; ".join(project_titles)
         + ". Full profile and individual project descriptions are available below."
     )
 
@@ -213,8 +289,10 @@ def compose(portfolio_svg, portfolio_height, project_titles, mobile=False):
     w=MOBILE_WIDTH if mobile else DESKTOP_WIDTH
     hh,head,defs=header(mobile)
     ch,caps=capabilities(mobile)
-    ph,principle=principles(mobile)
-    sections=[(hh,head),(ch,caps),(ph,principle),(portfolio_height,portfolio_svg)]
+    eh,eng=engineering_stack(mobile)
+    ah,assure=assurance(mobile)
+    sh,std=standards(mobile)
+    sections=[(hh,head),(ch,caps),(eh,eng),(ah,assure),(sh,std),(portfolio_height,portfolio_svg)]
     total=sum(h for h,_ in sections)
     out=[]; y=0
     for height,body in sections:
