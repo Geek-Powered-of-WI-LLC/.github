@@ -33,6 +33,7 @@ MAX_BYTES = 2_000_000
 SNAPSHOT = Path("assets-source/portfolio.json")
 SUMMARIES = Path("assets-source/portfolio-summaries.json")
 START, END = "<!-- PORTFOLIO:START -->", "<!-- PORTFOLIO:END -->"
+GENERATED_SVG = re.compile(r"profile(?:-mobile)?(?:-[0-9a-f]{16})?\.svg")
 
 
 def trusted_url(url: str) -> bool:
@@ -160,8 +161,6 @@ def load_snapshot(path: Path) -> list[Project]:
 
 def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]:
     readme = root / "profile/README.md"
-    card = root / "profile/assets/profile.svg"
-    mobile_card = root / "profile/assets/profile-mobile.svg"
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
@@ -196,21 +195,24 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     svg, mobile_svg = render(showcase), render(showcase, mobile=True)
     ET.fromstring(svg)
     ET.fromstring(mobile_svg)
-    # GitHub and browsers can cache a raw branch URL across deployments.
-    # Version each URL with the bytes the generator actually wrote.
+    # GitHub drops query strings from relative profile asset links. Put the
+    # version in each filename so changes get a fresh URL in the public README.
     desktop_version = sha256(svg.encode("utf-8")).hexdigest()[:16]
     mobile_version = sha256(mobile_svg.encode("utf-8")).hexdigest()[:16]
+    desktop_name = f"profile-{desktop_version}.svg"
+    mobile_name = f"profile-mobile-{mobile_version}.svg"
     link = ('<picture>\n'
-            f'  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg?v={mobile_version}">\n'
-            f'  <img src="assets/profile.svg?v={desktop_version}" width="100%" alt="{alt}">\n'
+            f'  <source media="(max-width: 600px)" srcset="assets/{mobile_name}">\n'
+            f'  <img src="assets/{desktop_name}" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
             f'<p><a href="{COMPANY_URL}">Geek Powered</a> · <a href="{PORTFOLIO_URL}">Portfolio</a> · '
             f'<a href="{CONTACT_URL}">Contact</a></p>\n\n'
             + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    return {readme: new, card: svg, mobile_card: mobile_svg,
-            root / SNAPSHOT: snapshot_text(projects)}
+    assets = readme.parent / "assets"
+    return {assets / desktop_name: svg, assets / mobile_name: mobile_svg,
+            root / SNAPSHOT: snapshot_text(projects), readme: new}
 
 
 def update(projects: list[Project], root: Path = ROOT, *, check: bool = False) -> bool:
@@ -218,11 +220,16 @@ def update(projects: list[Project], root: Path = ROOT, *, check: bool = False) -
     outputs = build_outputs(projects, root)
     changed = {path: content for path, content in outputs.items()
                if not path.exists() or path.read_text(encoding="utf-8") != content}
+    assets = root / "profile/assets"
+    obsolete = [path for path in assets.glob("profile*.svg")
+                if GENERATED_SVG.fullmatch(path.name) and path not in outputs]
     if not check:
         for path, content in changed.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
-    return bool(changed)
+        for path in obsolete:
+            path.unlink()
+    return bool(changed or obsolete)
 
 
 def main() -> None:

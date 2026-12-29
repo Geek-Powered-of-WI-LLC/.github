@@ -242,7 +242,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertFalse(update(projects, root))
             self.assertFalse(update(projects, root, check=True))
             self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in paths})
-            card = root / "profile/assets/profile.svg"
+            card = next((root / "profile/assets").glob("profile-[0-9a-f]*.svg"))
             card.write_text("stale")
             self.assertTrue(update(projects, root, check=True))
             self.assertEqual(card.read_text(), "stale")
@@ -261,9 +261,10 @@ class PortfolioTests(unittest.TestCase):
             new = readme.read_text()
             for project in projects:
                 self.assertIn(project.url, new)
-            for name in ("profile.svg", "profile-mobile.svg"):
-                version = sha256((root / "profile/assets" / name).read_bytes()).hexdigest()[:16]
-                self.assertIn(f"assets/{name}?v={version}", new)
+            for card in (root / "profile/assets").glob("profile*.svg"):
+                version = sha256(card.read_bytes()).hexdigest()[:16]
+                self.assertTrue(card.name.endswith(f"-{version}.svg"))
+                self.assertIn(f"assets/{card.name}", new)
             self.assertIn("https://geekpowered.com/portfolio/",new)
             self.assertIn("Read the profile as text",new)
             self.assertIn("Browse individual projects",new)
@@ -273,10 +274,34 @@ class PortfolioTests(unittest.TestCase):
             self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
-            mobile = root / "profile/assets/profile-mobile.svg"
+            mobile = next((root / "profile/assets").glob("profile-mobile-*.svg"))
             self.assertEqual(ET.parse(mobile).getroot().attrib["width"], str(MOBILE_WIDTH))
             self.assertFalse(update(projects, root))
             self.assertEqual(new, readme.read_text())
+
+    def test_profile_asset_urls_change_with_feed_content(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            assets = root / "profile/assets"
+            assets.mkdir(parents=True)
+            readme = root / "profile/README.md"
+            readme.write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            unrelated = assets / "profile-not-generated.svg"
+            unrelated.write_text("keep")
+            legacy = assets / "profile.svg"
+            legacy.write_text("old")
+            projects = parse_feed(FIXTURE)
+            self.assertTrue(update(projects, root))
+            self.assertFalse(legacy.exists())
+            before = {card.name for card in assets.iterdir()} - {unrelated.name}
+            self.assertEqual(len(before), 2)
+            self.assertTrue(update(projects[1:], root))
+            after = {card.name for card in assets.iterdir()} - {unrelated.name}
+            self.assertEqual(len(after), 2)
+            self.assertFalse(before & after)
+            self.assertTrue(all(name in readme.read_text() for name in after))
+            self.assertEqual(unrelated.read_text(), "keep")
+            self.assertFalse(update(projects[1:], root, check=True))
 
     def test_title_cannot_inject_markup(self):
         with tempfile.TemporaryDirectory() as path:

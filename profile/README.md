@@ -1,7 +1,7 @@
 <!-- PORTFOLIO:START -->
 <picture>
-  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg?v=c79772c1adc78cef">
-  <img src="assets/profile.svg?v=5aaeb96ffe837024" width="100%" alt="Geek Powered. Build. Host. Secure. Automate. Read the profile and browse individual projects below.">
+  <source media="(max-width: 600px)" srcset="assets/profile-mobile-c79772c1adc78cef.svg">
+  <img src="assets/profile-5aaeb96ffe837024.svg" width="100%" alt="Geek Powered. Build. Host. Secure. Automate. Read the profile and browse individual projects below.">
 </picture>
 
 <p><a href="https://geekpowered.com/">Geek Powered</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a> · <a href="https://geekpowered.com/consultation/">Contact</a></p>
