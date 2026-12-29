@@ -16,10 +16,10 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
+    from .build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, FEATURES, PRINCIPLES, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
     from .portfolio_svg import render
 else:
-    from build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
+    from build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, FEATURES, PRINCIPLES, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
     from portfolio_svg import render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,7 +160,7 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
         raise ValueError("README must contain one ordered portfolio marker pair")
     alt = escape(profile_description([p.title for p in projects]), quote=True)
     links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
-    capabilities = "\n".join(f"<li><strong>{escape(title)}</strong> — {escape(' '.join(lines))}</li>" for title, lines, _ in CAPS)
+    capabilities = "\n".join(f"<li><strong>{escape(title)}</strong> — {escape(' '.join(lines))} ({escape(tools)})</li>" for title, lines, tools in FEATURES)
     technologies = "\n".join(
         f"<li><strong>{escape(name)}</strong> — {escape(' — '.join(items))}</li>"
         for name,items in STACK
@@ -170,10 +170,13 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
                          for label,lines in pillars)
     standards = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(', '.join(items))}</li>"
                           for label,items in STANDARDS)
+    principles = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(detail)}</li>" for label, detail in PRINCIPLES)
     profile_text = ('<details>\n<summary>Read the profile as text</summary>\n'
                     f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}</p>\n'
                     f'<p><strong>What we build</strong></p>\n<ul>\n{capabilities}\n</ul>\n'
                     f'<p><strong>Engineering stack</strong></p>\n<ul>\n{technologies}\n</ul>\n'
+                    f'<p><strong>Engineering principles</strong></p>\n<ul>\n{principles}\n</ul>\n'
+                    '<p>These are project-specific engineering priorities, not universal controls.</p>\n'
                     f'<p><strong>Security</strong></p>\n<ul>\n{principle_list(SECURITY)}\n</ul>\n'
                     f'<p><strong>Reliability</strong></p>\n<ul>\n{principle_list(RELIABILITY)}\n</ul>\n'
                     f'<p><strong>Standards &amp; interoperability</strong></p>\n<ul>\n{standards}\n</ul>\n'

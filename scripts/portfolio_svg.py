@@ -13,38 +13,38 @@ def render(projects, mobile: bool = False) -> str:
     w = MOBILE_WIDTH if mobile else DESKTOP_WIDTH
     count = len(projects)
     layouts = []
-    title_step, summary_step = (34, 29) if mobile else (37, 29)
+    title_step, summary_step = (32, 27) if mobile else (34, 27)
     for project in projects:
-        title_lines = textwrap.wrap(project.title, width=24 if mobile else 36,
-                                    max_lines=3 if mobile else 2, placeholder="…")
-        summary_lines = textwrap.wrap(project.description, width=32 if mobile else 49,
-                                      max_lines=5 if mobile else 4, placeholder="…")
+        title_lines = textwrap.wrap(project.title, width=25 if mobile else 39,
+                                    max_lines=3 if mobile else 2, break_on_hyphens=False, placeholder="…")
+        summary_lines = textwrap.wrap(project.description, width=34 if mobile else 53,
+                                      max_lines=4 if mobile else 3, break_on_hyphens=False, placeholder="…")
         pub = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
         # Height from date baseline through final text baseline, keeping the
         # date/title and title/summary gaps independent of line count.
-        title_y = 42
-        summary_y = title_y + (len(title_lines)-1)*title_step + 36
+        title_y = 35
+        summary_y = title_y + (len(title_lines)-1)*title_step + 32
         extent = summary_y + (len(summary_lines)-1)*summary_step if summary_lines else title_y+(len(title_lines)-1)*title_step
         layouts.append((pub, title_lines, summary_lines, title_y, summary_y, extent))
 
     # A stable editorial frame, not another moving card background. Allocate
     # height to the longest present project and balance shorter content inside.
     content_extent = max(item[-1] for item in layouts)
-    panel_y = 82
-    panel_h = content_extent + 76
-    h = panel_y + panel_h + 24
+    panel_y = 72
+    panel_h = content_extent + 52
+    h = panel_y + panel_h + 20
     text_x = 46 if mobile else 48
     slides, statuses, status_css = [], [], []
     barw = 203 if mobile else 220
     barx = w-32-barw
     for index,(pub,title_lines,summary_lines,title_y,summary_y,extent) in enumerate(layouts):
-        y = panel_y + 36 + (content_extent-extent)/2
+        y = panel_y + 27 + (content_extent-extent)/2
         slide = f'<g transform="translate({-index*w} 0)">'
-        slide += text(text_x,y,pub,22,ORANGE,600)
+        slide += text(text_x,y,pub,20,ORANGE,600)
         for k,line in enumerate(title_lines):
-            slide += text(text_x,y+title_y+k*title_step,line,28 if mobile else 32,weight=700)
+            slide += text(text_x,y+title_y+k*title_step,line,28 if mobile else 29,weight=700)
         for k,line in enumerate(summary_lines):
-            slide += text(text_x,y+summary_y+k*summary_step,line,23 if mobile else 24,MUTED)
+            slide += text(text_x,y+summary_y+k*summary_step,line,22 if mobile else 23,MUTED)
         slides.append(slide+"</g>")
         statuses.append(
             f'<g class="status status-{index}" opacity="{1 if index==0 else 0}">'

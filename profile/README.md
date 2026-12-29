@@ -1,20 +1,20 @@
 <!-- PORTFOLIO:START -->
 <picture>
   <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">
-  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: Software and web, Infrastructure and hosting, AI and automation, Managed IT and support. Engineering stack: AI &amp; agent engineering: Agent orchestration, Model integration, MCP protocol · OpenClaw framework; Software engineering: Python · Go · PHP, JavaScript · Vue · Node.js; Data &amp; integrations: SQL &amp; data pipelines, REST API integrations; Infrastructure: Linux · Proxmox, Docker · NGINX; Platform engineering: GitHub Actions · CI/CD, Deployment automation. Security: Secure design, Access control, Defense in depth, Supply chain. Reliability: Verified changes, Controlled delivery, Operational visibility, Recovery readiness. Standards &amp; interoperability: Engineering targets: WCAG 2.2 AA — accessibility, OWASP ASVS — application security, NIST SSDF — secure development; Protocols in use: OAuth 2.0 / OIDC — identity, MCP — model integration; Planned architecture: OpenAPI 3.1 — API contracts, JSON Schema — data validation. Project-specific targets, not certifications. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Contact Geek Powered: info@geekpowered.com.">
+  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. Software, AI systems &amp; managed hosting. What we build: AI &amp; agent engineering: Agent workflows and automation (Python · MCP); Software engineering: Custom applications and websites (Go · PHP · Vue); Infrastructure: Hosting, networks and managed IT (Linux · Proxmox · Docker); Data &amp; integrations: Data pipelines, API integration (SQL · REST APIs). Engineering principles: Security &amp; reliability: Access control, testing and recovery; Accessibility &amp; interoperability: Accessible UI and open protocols. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Full profile and individual project descriptions are available below.">
 </picture>
 
 <h3 align="left"><a href="https://geekpowered.com/consultation/">Contact Us</a> · <a href="https://geekpowered.com/">Who We Are</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></h3>
 
 <details>
 <summary>Read the profile as text</summary>
-<p><strong>Geek Powered — Build. Host. Secure. Automate.</strong> Custom software, AI systems, web platforms and hosting.</p>
+<p><strong>Geek Powered — Build. Host. Secure. Automate.</strong> Software, AI systems &amp; managed hosting.</p>
 <p><strong>What we build</strong></p>
 <ul>
-<li><strong>Software &amp; web</strong> — Custom applications, websites and APIs.</li>
-<li><strong>Infrastructure &amp; hosting</strong> — Managed hosting, networks and cloud services.</li>
-<li><strong>AI &amp; automation</strong> — AI-powered integrations and connected workflows.</li>
-<li><strong>Managed IT &amp; support</strong> — Troubleshooting, upkeep and technical support.</li>
+<li><strong>AI &amp; agent engineering</strong> — Agent workflows and automation (Python · MCP)</li>
+<li><strong>Software engineering</strong> — Custom applications and websites (Go · PHP · Vue)</li>
+<li><strong>Infrastructure</strong> — Hosting, networks and managed IT (Linux · Proxmox · Docker)</li>
+<li><strong>Data &amp; integrations</strong> — Data pipelines, API integration (SQL · REST APIs)</li>
 </ul>
 <p><strong>Engineering stack</strong></p>
 <ul>
@@ -24,6 +24,12 @@
 <li><strong>Infrastructure</strong> — Linux · Proxmox — Docker · NGINX</li>
 <li><strong>Platform engineering</strong> — GitHub Actions · CI/CD — Deployment automation</li>
 </ul>
+<p><strong>Engineering principles</strong></p>
+<ul>
+<li><strong>Security &amp; reliability</strong> — Access control, testing and recovery</li>
+<li><strong>Accessibility &amp; interoperability</strong> — Accessible UI and open protocols</li>
+</ul>
+<p>These are project-specific engineering priorities, not universal controls.</p>
 <p><strong>Security</strong></p>
 <ul>
 <li><strong>Secure design</strong> — Security-conscious architecture and code.</li>

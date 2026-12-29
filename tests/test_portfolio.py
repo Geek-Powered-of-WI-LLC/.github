@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
+from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, PRINCIPLES, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
 from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
@@ -106,51 +106,48 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn(f'M3 0V{root.attrib["height"]}', svg)
             self.assertEqual(len(STACK), 5)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
-            self.assertIn("Engineering stack", root.find("s:title",NS).text)
-            self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("stack-")]),5)
+            self.assertIn("Engineering principles", root.find("s:title",NS).text)
+            self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("capability-")]),4)
             self.assertNotIn("Build with us", svg)
             self.assertIn("identity-halo", svg)
-            self.assertIn("Secure design", svg)
-            self.assertIn("Recovery readiness", svg)
-            self.assertIn("Standards &amp; interoperability", svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
-    def test_engineering_content_and_claims_are_consistent(self):
+    def test_compact_composition_and_content(self):
         projects = parse_feed(FIXTURE)
-        self.assertEqual([group for group,_ in STACK],
-                         ["AI & agent engineering", "Software engineering", "Data & integrations",
-                          "Infrastructure", "Platform engineering"])
-        self.assertFalse(any("WordPress" in label for _,items in STACK for label in items))
         for mobile in (False, True):
             root = ET.fromstring(render(projects,mobile))
             visible = ["".join(t.itertext()) for t in root.findall(".//s:text",NS)]
-            headings = ["What we build","Engineering stack","Security","Reliability",
-                        "Standards & interoperability","Portfolio"]
-            if mobile:
-                headings[4:5] = ["Standards &", "interoperability"]
+            headings = ["What we build","Engineering principles","Portfolio"]
             self.assertEqual([s for s in visible if s in headings],headings)
-            for title,items in STACK:
+            for title,lines,tools in FEATURES:
                 self.assertIn(title,visible)
-                for label in items:
-                    self.assertIn(label,visible)
-            for title,desc in SECURITY + RELIABILITY:
-                self.assertIn(title,visible)
-                if mobile:
-                    self.assertIn(" ".join(desc),visible)
-                else:
-                    for line in desc:
-                        self.assertIn(line,visible)
-            for group,items in STANDARDS:
-                self.assertIn(group,visible)
-                for item in items:
-                    self.assertIn(item,visible)
-            self.assertIn(STANDARDS_NOTE," ".join(visible))
+                self.assertTrue(all(line in visible for line in lines))
+                self.assertIn(tools,visible)
+            for label,detail in PRINCIPLES:
+                self.assertIn(label,visible)
+                self.assertIn(detail,visible)
+            # Size budget for the representative seven-project fixture, scaled
+            # to the screenshot reference and narrow mobile content widths.
+            scale = (328 if mobile else 520) / int(root.attrib["width"])
+            self.assertLessEqual(int(root.attrib["height"]) * scale, 1050 if mobile else 850)
+            self.assertNotIn("Planned architecture",visible)
+            self.assertNotIn("Engineering targets",visible)
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
             (root/"profile/assets").mkdir(parents=True)
             (root/"profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
             update(projects,root)
             readme=(root/"profile/README.md").read_text()
+            from html import escape
+            for title,lines,tools in FEATURES:
+                self.assertIn(escape(title),readme)
+                self.assertIn(escape(tools),readme)
+            for label,detail in PRINCIPLES:
+                self.assertIn(escape(label),readme)
+                self.assertIn(escape(detail),readme)
+            for title,lines in SECURITY + RELIABILITY:
+                self.assertIn(escape(title),readme)
+                self.assertIn(escape(" ".join(lines)),readme)
             for group,items in STANDARDS:
                 self.assertIn(group,readme)
                 for item in items:
