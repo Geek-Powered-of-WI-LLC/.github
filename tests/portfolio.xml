@@ -1,17 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Offline fixture manually reconstructed from the public category archive; not a live feed capture. -->
-<rss version="2.0"><channel>
-  <title>Portfolio Projects – Geek Powered</title>
-  <link>https://geekpowered.com/category/portfolio-projects/</link>
-  <item>
-    <title>Preserving Local Journalism Online for a New Generation</title>
-    <link>https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/</link>
-    <pubDate>Fri, 17 Apr 2026 12:00:00 +0000</pubDate>
-  </item>
-  <item>
-    <title>Geek Powered Photo Booth — Available for Rent</title>
-    <link>https://geekpowered.com/geek-powered-photo-booth-available-for-rent/</link>
-    <pubDate>Thu, 09 Jul 2026 12:00:00 +0000</pubDate>
-    <description><![CDATA[<p>A custom photo booth system connects on-site capture with a branded WordPress photo retrieval experience and optional print fulfillment.</p>]]></description>
-  </item>
-</channel></rss>
+<!-- Offline sample reconstructed from the seven published project pages, not a live RSS capture. -->
+<rss version="2.0">
+  <channel>
+    <title>Portfolio Projects – Geek Powered</title>
+    <link>https://geekpowered.com/portfolio/</link>
+    <item>
+      <title>Digital Menus and Communication Modernization</title>
+      <link>https://geekpowered.com/digital-menus-and-communication-modernization/</link>
+      <pubDate>Fri, 05 Jan 2024 12:00:00 +0000</pubDate>
+      <description>Digital menu boards, high-speed connectivity and cloud communications with automated call routing.</description>
+    </item>
+    <item>
+      <title>Digital Signage for Blanchardville Co-Op</title>
+      <link>https://geekpowered.com/digital-signage-for-blanchardville-co-op/</link>
+      <pubDate>Sun, 10 Nov 2024 12:00:00 +0000</pubDate>
+      <description>A custom-branded digital signage system spanning three retail locations and the headquarters.</description>
+    </item>
+    <item>
+      <title>Digital Signage &amp; Public Wi-Fi for Farmington Town Hall</title>
+      <link>https://geekpowered.com/portfolio-town-of-farmington/</link>
+      <pubDate>Fri, 21 Feb 2025 12:00:00 +0000</pubDate>
+      <description>A 4K announcement display and public Wi-Fi network deployed throughout Town Hall.</description>
+    </item>
+    <item>
+      <title>Municipal Website &amp; Online Payments for Village of Argyle</title>
+      <link>https://geekpowered.com/municipal-website-online-payments-for-village-of-argyle/</link>
+      <pubDate>Tue, 25 Feb 2025 12:00:00 +0000</pubDate>
+      <description>A redesigned municipal website with community calendar, accessible design and secure utility payment portal.</description>
+    </item>
+    <item>
+      <title>Scaling Product Listings with Smart Automation</title>
+      <link>https://geekpowered.com/scaling-product-listings-with-smart-automation/</link>
+      <pubDate>Tue, 12 Aug 2025 12:00:00 +0000</pubDate>
+      <description>Custom APIs and automated catalog, inventory and pricing sync across multiple storefronts.</description>
+    </item>
+    <item>
+      <title>Preserving Local Journalism Online for a New Generation</title>
+      <link>https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/</link>
+      <pubDate>Fri, 17 Apr 2026 12:00:00 +0000</pubDate>
+      <description>Modern publishing platforms for three local newspapers, with online articles and an integrated PDF e-edition reader.</description>
+    </item>
+    <item>
+      <title>Geek Powered Photo Booth — Available for Rent</title>
+      <link>https://geekpowered.com/geek-powered-photo-booth-available-for-rent/</link>
+      <pubDate>Thu, 09 Jul 2026 12:00:00 +0000</pubDate>
+      <description>Custom photo capture, a branded WordPress retrieval experience, secure venue credentials and optional on-site printing.</description>
+    </item>
+  </channel>
+</rss>

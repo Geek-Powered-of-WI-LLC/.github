@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="76" viewBox="0 0 480 76" role="img" aria-labelledby="title"><title id="title">Start a conversation — email Geek Powered</title>
-<rect x="1" y="1" width="478" height="74" rx="10" fill="#202328" stroke="#45484d"/><path d="M2 20 Q2 2 20 2 H73" fill="none" stroke="#f05423" stroke-width="3"/>
-<g fill="none" stroke="#ff895f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="25" y="26" width="34" height="24" rx="4"/><path d="M26 29l16 12 16-12"/></g>
-<text x="76" y="46" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#f5f5f5">Start a conversation</text>
-<path d="M414 38h35m-10-10 10 10-10 10" stroke="#ff895f" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="166" viewBox="0 0 480 166" role="img" aria-labelledby="title">
+<title id="title">Build with us. Have a project or want to collaborate? Email Geek Powered.</title>
+<defs></defs>
+<rect width="480" height="166" rx="12" fill="#181a1e"/>
+<rect x="24" y="24" width="5" height="36" rx="2" fill="#f05423"/><text x="42" y="53" font-family="Arial,Helvetica,sans-serif" font-size="30" font-weight="700" text-anchor="start" fill="#f5f3ef">Build with us</text><text x="25" y="83" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="500" text-anchor="start" fill="#bbc1c9">Have a project or want to collaborate?</text><text x="25" y="124" font-family="Arial,Helvetica,sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#ff885f">Start a conversation  →</text>
 </svg>

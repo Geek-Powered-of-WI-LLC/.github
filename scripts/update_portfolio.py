@@ -78,7 +78,7 @@ def extract_excerpt(raw: str) -> str:
     return textwrap.shorten(text, width=260, placeholder="…") if text else ""
 
 
-def parse_feed(raw: bytes) -> Project:
+def parse_feed(raw: bytes) -> list[Project]:
     if len(raw) > MAX_BYTES:
         raise ValueError("Oversized RSS document")
     xml = raw.decode("utf-8-sig")
@@ -100,7 +100,7 @@ def parse_feed(raw: bytes) -> Project:
         projects.append(Project(title, url, date, extract_excerpt(item.findtext("description") or "")))
     if not projects:
         raise ValueError("The portfolio feed has no published projects")
-    return max(projects, key=lambda item: (item.published, item.url))
+    return sorted({item.url: item for item in projects}.values(), key=lambda item: (item.published, item.url), reverse=True)[:30]
 
 
 def fetch() -> bytes:
@@ -111,53 +111,80 @@ def fetch() -> bytes:
     return raw
 
 
-def render(project: Project, mobile: bool = False) -> str:
-    width = 480 if mobile else 960
-    title_size = 23 if mobile else 25
-    title_lines = textwrap.wrap(project.title, width=30 if mobile else 64,
-                                max_lines=3 if mobile else 2, placeholder="…")
-    summary_lines = textwrap.wrap(project.description, width=45 if mobile else 100,
-                                  max_lines=4 if mobile else 2, placeholder="…")
-    pub = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
-    y = 57
-    lines = []
-    for line in title_lines:
-        lines.append(f'<text x="24" y="{y}" font-family="Arial,sans-serif" font-weight="700" font-size="{title_size}" fill="#f5f5f5">{escape(line)}</text>')
-        y += 29
-    if summary_lines:
-        y += 2
+def render(projects: list[Project], mobile: bool = False) -> str:
+    if not projects:
+        raise ValueError("No portfolio projects to render")
+    w, h = (480, 342) if mobile else (960, 290)
+    ns = "http://www.w3.org/2000/svg"
+    def text(x, y, value, size, color="#f5f3ef", weight=500, anchor="start"):
+        return f'<text x="{x}" y="{y}" font-family="Arial,Helvetica,sans-serif" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{escape(value)}</text>'
+    slides = []
+    for index, project in enumerate(projects):
+        # Character bounds deliberately leave room for proportional text.
+        title_lines = textwrap.wrap(project.title, width=29 if mobile else 48,
+                                    max_lines=3 if mobile else 2, placeholder="…")
+        summary_lines = textwrap.wrap(project.description, width=44 if mobile else 82,
+                                      max_lines=4 if mobile else 3, placeholder="…")
+        pub = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
+        slide = f'<g transform="translate({index*w} 0)">'
+        slide += text(25, 108, pub, 16, "#ff885f", 700)
+        y = 140
+        for line in title_lines:
+            slide += text(25, y, line, 24 if mobile else 29, weight=700)
+            y += 27 if mobile else 33
+        y += 7
         for line in summary_lines:
-            lines.append(f'<text x="24" y="{y}" font-family="Arial,sans-serif" font-size="18" fill="#c8cbd1">{escape(line)}</text>')
-            y += 23
-    height = y + 41
-    content = "\n  ".join(lines)
-    label = f"{project.title} — {project.description} — {pub}" if project.description else f"{project.title} — {pub}"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">
-  <title id="title">{escape(label)}</title>
-  <rect x="1" y="1" width="{width-2}" height="{height-2}" rx="10" fill="#202328" stroke="#45484d"/>
-  <path d="M2 20Q2 2 20 2H73" stroke="#f05423" stroke-width="3" fill="none"/>
-  <text x="24" y="27" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#c8cbd1">{pub}</text>
-  {content}
-  <path d="M24 {height-46}H{width-24}" stroke="#45484d"/>
-  <text x="{width-24}" y="{height-20}" text-anchor="end" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ff895f">Read project →</text>
+            slide += text(25, y, line, 17 if mobile else 19, "#bbc1c9")
+            y += 21
+        # Slide position displays even in a viewer that does not animate.
+        for n in range(len(projects)) if len(projects) <= 12 else ():
+            slide += f'<circle cx="{25+n*10}" cy="{h-22}" r="3" fill="{"#f05423" if n==index else "#5c6169"}"/>'
+        slide += text(w-25, h-16, f"{index+1:02d} / {len(projects):02d}   View portfolio →", 15, "#ff885f", 700, "end")
+        slides.append(slide+"</g>")
+    # Duplicate the first slide after the last for a seamless loop. Each slide
+    # holds for 5.4s and transitions for .6s. No scripts or remote references.
+    count = len(projects)
+    keyframes = []
+    for n in range(count):
+        start, hold = n/count*100, (n+.9)/count*100
+        keyframes.append(f"{start:.5f}%,{hold:.5f}%{{transform:translateX(-{n*w}px)}}")
+    keyframes.append(f"100%{{transform:translateX(-{count*w}px)}}")
+    css = ("@keyframes portfolio{" + "".join(keyframes) + "} "
+           f".track{{animation:portfolio {count*6}s ease-in-out infinite}} "
+           "@media(prefers-reduced-motion:reduce){.track{animation:none}}") if count > 1 else ""
+    body = "".join(slides)
+    if count > 1:
+        body += f'<g transform="translate({count*w} 0)">{slides[0]}</g>'
+    return f"""<svg xmlns="{ns}" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title">
+<title id="title">Portfolio — {escape("; ".join(p.title for p in projects))}</title>
+<defs><clipPath id="clip"><rect x="0" y="91" width="{w}" height="{h-91}" rx="12"/></clipPath><style>{css}</style></defs>
+<rect width="{w}" height="{h}" rx="12" fill="#181a1e"/>
+<rect x="24" y="26" width="5" height="34" rx="2" fill="#f05423"/>
+{text(41,53,"Portfolio",29 if mobile else 34,weight=700)}
+{text(25,80,"Projects we’ve delivered.",16 if mobile else 19,"#bbc1c9")}
+<path d="M25 92H{w-25}" stroke="#3d4148"/>
+<g clip-path="url(#clip)"><g class="track">{body}</g></g>
 </svg>
 """
 
 
-def update(project: Project, root: Path = ROOT) -> bool:
+def update(projects: list[Project], root: Path = ROOT) -> bool:
     readme = root / "profile/README.md"
     card = root / "profile/assets/latest-project.svg"
     mobile_card = root / "profile/assets/latest-project-mobile.svg"
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
-    alt = escape(project.title + (": " + project.description if project.description else ""), quote=True)
-    link = (f'<a href="{escape(project.url, quote=True)}"><picture>\n'
+    alt = escape("Portfolio showcase: " + "; ".join(p.title for p in projects), quote=True)
+    links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
+    link = (f'<a href="https://geekpowered.com/portfolio/"><picture>\n'
             '  <source media="(max-width: 600px)" srcset="assets/latest-project-mobile.svg">\n'
             f'  <img src="assets/latest-project.svg" width="100%" alt="{alt}">\n'
-            '</picture></a>')
+            '</picture></a>\n\n'
+            '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
+            + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    svg, mobile_svg = render(project), render(project, mobile=True)
+    svg, mobile_svg = render(projects), render(projects, mobile=True)
     ET.fromstring(svg)
     ET.fromstring(mobile_svg)
     changed = (new != old or not card.exists() or card.read_text(encoding="utf-8") != svg
@@ -173,8 +200,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixture", type=Path, help="Use local RSS for offline development; never used in CI.")
     args = parser.parse_args()
-    project = parse_feed(args.fixture.read_bytes() if args.fixture else fetch())
-    print("Updated portfolio card" if update(project) else "Portfolio card unchanged")
+    projects = parse_feed(args.fixture.read_bytes() if args.fixture else fetch())
+    print("Updated portfolio card" if update(projects) else "Portfolio card unchanged")
 
 
 if __name__ == "__main__":

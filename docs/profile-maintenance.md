@@ -1,62 +1,32 @@
 # Public organization profile maintenance
 
-The public GitHub organization renders `profile/README.md` from the public
-`.github` repository. The existing root README is not replaced.
+The public organization renders `profile/README.md` in this repository. The root README is independent.
 
-## Assets
+## Graphics
 
-- `profile/assets/logo.png`: public company website contrast lockup,
-  [source](https://geekpowered.com/wp-content/uploads/2025/07/Geek-Vertical-Lockup-Contrast.png).
-- `header.svg`: embeds that logo as data, uses its orange (#F05423) and neutral
-  colors, and animates the four tagline words once in three seconds. All words
-  are readable even if the viewer does not support animation.
-- Local capability grid, labeled technology strip and contact banner: no external image services. Each has a narrow-screen variant.
-- `latest-project.svg` and `latest-project-mobile.svg`: generated from public project title, publication date, and the published RSS excerpt (when available). The initial card uses a manually verified technical summary. For future projects, keep the portfolio excerpt technical and concise in the CMS.
+- The company logo is the [public website logo](https://geekpowered.com/wp-content/uploads/2025/07/Geek-Vertical-Lockup-Contrast.png).
+- `scripts/build_profile_assets.py` regenerates the desktop and mobile headers, technology tiles, capabilities, and contact artwork from local inputs. Run it when changing the brand or technology list.
+- `assets-source/technologies.json` is the source of the technology labels, brand colors and vector paths. Marks are from [Simple Icons](https://github.com/simple-icons/simple-icons/tree/develop/icons) except the WooCommerce mark from [Devicon](https://github.com/devicons/devicon/blob/master/icons/woocommerce/woocommerce-plain.svg). The Devicon MIT notice is included in `assets-source/devicon-LICENSE.txt`. Brand names and marks identify technologies, not partnerships or endorsements.
+- Technologies were checked against company repository documentation, package manifests and source file types, and the public website. The public profile includes only general technology names, not private repository names, architecture details, or infrastructure identifiers. Recheck evidence before adding technologies.
+- Desktop and mobile variants are embedded in `picture` elements. CSS inside the self-contained SVGs provides the looping technology stream and project transitions; animations are disabled under the reduced-motion preference. Static renderers show the first project, and the expandable project list retains normal links and descriptions.
 
-## Refresh procedure
+## Portfolio
+
+The source is the [published portfolio](https://geekpowered.com/portfolio/). The generator reads the portfolio category's public [RSS feed](https://geekpowered.com/category/portfolio-projects/feed/), validates and deduplicates project URLs, sorts by publication date, and renders up to 30 items supplied by the feed in both SVG variants. The feed may impose a smaller item limit; no separate catalog or dependency is introduced. The showcase as a whole links to the portfolio; individual project links and descriptions are generated below it. The initial fixture represents all seven projects verified on the public portfolio page. Future excerpts come directly from the published RSS descriptions.
 
 Run from the repository root:
 
 ```sh
+python3 scripts/build_profile_assets.py
 python3 -m unittest discover -s tests -v
 python3 scripts/update_portfolio.py
-git diff -- profile/README.md profile/assets/latest-project.svg profile/assets/latest-project-mobile.svg
+git diff
 ```
 
-Source: [Portfolio Projects category](https://geekpowered.com/category/portfolio-projects/).
-The generator expects the standard WordPress category-only
-[RSS endpoint](https://geekpowered.com/category/portfolio-projects/feed/).
-It selects the newest publication date and updates both SVG variants and the destination link. It uses Python's standard library only, does not need
-credentials, and rejects unexpected feeds, unsafe links, malformed metadata,
-oversized documents, and external redirects. A failed refresh does not publish
-changes; unchanged content produces no commit.
+For offline testing, use `python3 scripts/update_portfolio.py --fixture tests/portfolio.xml`. This resets the generated showcase and list to the seven-project offline sample; the sample is manually reconstructed from the public site rather than a live RSS capture.
 
-For offline testing:
-```sh
-python3 scripts/update_portfolio.py --fixture tests/portfolio.xml
-```
+## Actions
 
-The fixture is a manually reconstructed sample (not downloaded RSS). This
-command resets the three generated files to that sample. Do not run it against
-the live profile unless you intend to restore the sample.
+`update-portfolio.yml` runs daily at 13:23 UTC or via manual dispatch on the default branch. It tests and updates the generated profile files using only Python's standard library, then commits changed files with the built-in token and job-scoped `contents: write`. It never bypasses branch protection or force-pushes. Failures leave the last committed project showcase available.
 
-## GitHub Actions
-
-`update-portfolio.yml` runs daily at 13:23 UTC or manually on the default
-branch. It commits only changed generated files using the built-in workflow
-token, with job-scoped `contents: write`. It does not run on pull requests,
-force-push, or bypass external policy. If direct updates are prohibited by
-branch protection or an organization policy, allow the narrowly scoped workflow
-through the approved policy or adapt it to submit a reviewed PR; do not weaken
-branch protection simply for this card.
-
-After merging, manually dispatch the workflow and check the first live
-refresh. Check that the new card and its link render from the public
-organization page, in both light and dark themes. If refreshes fail, the last
-committed card stays visible. Scheduled runs in public repositories can be
-disabled by GitHub after extended inactivity; re-enable the workflow if needed.
-
-The RSS endpoint could not be fetched from the authoring environment due to
-network access restrictions. The category archive and initial project were
-verified from the public website; first live refresh is a required deployment
-check.
+Check the first live refresh and public profile after deployment. The RSS endpoint was not accessible from the authoring environment; the seven seed project pages were verified. GitHub's actual picture media-query handling and animation should be checked on the public profile in light/dark themes and narrow viewports. The SVGs contain no external references or scripts.

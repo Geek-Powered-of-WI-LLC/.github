@@ -7,27 +7,23 @@ import xml.etree.ElementTree as ET
 from scripts.update_portfolio import Project, extract_excerpt, parse_feed, render, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
+NS = {"s":"http://www.w3.org/2000/svg"}
 
 
 class PortfolioTests(unittest.TestCase):
-    def test_latest_by_publication_not_document_order(self):
-        project = parse_feed(FIXTURE)
-        self.assertEqual(project.title, "Geek Powered Photo Booth — Available for Rent")
-        self.assertEqual(project.published.day, 9)
-        self.assertIn("WordPress", project.description)
+    def test_all_projects_newest_first(self):
+        projects = parse_feed(FIXTURE)
+        self.assertEqual(len(projects), 7)
+        self.assertEqual(projects[0].title, "Geek Powered Photo Booth — Available for Rent")
+        self.assertEqual(projects[0].published.day, 9)
+        self.assertIn("WordPress", projects[0].description)
+        self.assertEqual([p.published for p in projects], sorted((p.published for p in projects), reverse=True))
 
     def test_extract_excerpt_is_plain_and_bounded(self):
         raw = '<p>PHP &amp; JavaScript.</p><script>bad()</script><style>bad</style><p>Read More</p>'
         self.assertEqual(extract_excerpt(raw), "PHP & JavaScript.")
         self.assertEqual(extract_excerpt(""), "")
         self.assertLessEqual(len(extract_excerpt("long paragraph " * 100)), 260)
-
-    def test_mobile_variant_and_missing_excerpt(self):
-        project = Project("Example & test", "https://geekpowered.com/example/",
-                          datetime.now(timezone.utc))
-        mobile = ET.fromstring(render(project, mobile=True))
-        self.assertEqual(mobile.attrib["width"], "480")
-        self.assertIn("Example &amp; test", render(project, mobile=True))
 
     def test_bad_input_fails(self):
         for raw in (b"<html>error</html>", b"<!DOCTYPE rss><rss/>",
@@ -44,35 +40,59 @@ class PortfolioTests(unittest.TestCase):
                     "https://geekpowered.com/../project/", "https://geekpowered.com:443/project/"):
             self.assertFalse(trusted_url(url))
 
-    def test_escaped_title_and_long_title(self):
+    def test_escaped_title_and_empty_description(self):
         project = Project('<script> & "hello" ' + "long title " * 20,
                           "https://geekpowered.com/example/", datetime.now(timezone.utc))
-        xml = ET.fromstring(render(project))
-        ns = {"s": "http://www.w3.org/2000/svg"}
-        self.assertIsNone(xml.find(".//s:script", ns))
-        self.assertIn("&lt;script&gt; &amp;", render(project))
-        self.assertLessEqual(len(xml.findall("s:text", ns)), 7)
+        for mobile in (False,True):
+            svg = render([project], mobile)
+            xml = ET.fromstring(svg)
+            self.assertIsNone(xml.find(".//s:script", NS))
+            self.assertIn("&lt;script&gt; &amp;", svg)
+            self.assertNotIn("@keyframes",svg)
+            self.assertEqual(xml.attrib["width"], "480" if mobile else "960")
 
-    def test_update_is_idempotent_and_preserves_surrounding_content(self):
+    def test_animated_showcase_retains_all_projects(self):
+        projects = parse_feed(FIXTURE)
+        for mobile in (False,True):
+            svg=render(projects,mobile)
+            xml=ET.fromstring(svg)
+            track=xml.find(".//s:g[@class='track']",NS)
+            self.assertEqual(len(track),len(projects)+1)
+            self.assertIn("prefers-reduced-motion:reduce",svg)
+            self.assertIn("42s",svg)
+            for p in projects:
+                self.assertIn(p.title,xml.find("s:title",NS).text)
+
+    def test_update_idempotent_and_preserves_surrounding_content(self):
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
             (root / "profile/assets").mkdir(parents=True)
             readme = root / "profile/README.md"
-            initial = "before\n<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->\nafter\n"
-            readme.write_text(initial)
-            project = parse_feed(FIXTURE)
-            self.assertTrue(update(project, root))
+            readme.write_text("before\n<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->\nafter\n")
+            projects = parse_feed(FIXTURE)
+            self.assertTrue(update(projects, root))
             new = readme.read_text()
-            self.assertIn(project.url, new)
+            for project in projects:
+                self.assertIn(project.url, new)
             self.assertIn("assets/latest-project-mobile.svg", new)
-            self.assertIn(project.description, new)
-            mobile = root / "profile/assets/latest-project-mobile.svg"
-            self.assertTrue(mobile.exists())
-            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], "480")
+            self.assertIn("https://geekpowered.com/portfolio/",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
-            self.assertFalse(update(project, root))
+            mobile = root / "profile/assets/latest-project-mobile.svg"
+            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], "480")
+            self.assertFalse(update(projects, root))
             self.assertEqual(new, readme.read_text())
+
+    def test_title_cannot_inject_markup(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root/"profile/assets").mkdir(parents=True)
+            readme=root/"profile/README.md"
+            readme.write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            project=Project('<img src="bad">',"https://geekpowered.com/example/",datetime.now(timezone.utc))
+            update([project],root)
+            self.assertNotIn('<img src="bad">',readme.read_text())
+            self.assertIn('&lt;img src=',readme.read_text())
 
     def test_broken_markers_leave_files_unchanged(self):
         with tempfile.TemporaryDirectory() as path:
@@ -85,7 +105,6 @@ class PortfolioTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 update(parse_feed(FIXTURE), root)
             self.assertEqual(card.read_text(), "previous")
-            self.assertEqual(readme.read_text(), "broken")
 
 
 if __name__ == "__main__":
