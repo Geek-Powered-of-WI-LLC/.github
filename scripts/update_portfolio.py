@@ -16,10 +16,10 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import profile_description, CONTACT_EMAIL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
+    from .build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
     from .portfolio_svg import render
 else:
-    from build_profile_assets import profile_description, CONTACT_EMAIL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
+    from build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
     from portfolio_svg import render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -171,7 +171,7 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
             '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
             f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
-            f'<p align="center"><strong><a href="mailto:{escape(CONTACT_EMAIL, quote=True)}">Start a conversation</a></strong> · <a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>\n\n'
+            f'<p align="left"><strong><a href="{CONTACT_URL}">Contact Us</a> · <a href="{COMPANY_URL}">Who We Are</a> · <a href="{PORTFOLIO_URL}">Portfolio</a></strong></p>\n\n'
             + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]

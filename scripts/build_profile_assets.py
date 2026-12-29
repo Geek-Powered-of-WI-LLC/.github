@@ -15,8 +15,9 @@ TAGLINE = "Build. Host. Secure. Automate."
 CONTACT_EMAIL = "info@geekpowered.com"
 SECURITY_LINES = ("Network & firewall hardening", "Backup solutions & disaster recovery")
 INTRO = "Custom software, web platforms, hosting and automation."
-CONTACT_HEADING = "Build with us"
-CONTACT_COPY = "Have a project or want to collaborate?"
+CONTACT_URL = "https://geekpowered.com/consultation/"
+COMPANY_URL = "https://geekpowered.com/"
+PORTFOLIO_URL = "https://geekpowered.com/portfolio/"
 CORE = [
     ("Operating systems", "Linux", ("linux",)),
     ("Infrastructure", "Proxmox", ("proxmox",)),
@@ -77,14 +78,16 @@ def header(mobile=False):
             cards.append(f'<use xlink:href="#tile-{i["slug"]}" x="{n*step}" y="{y}"/>')
         row_defs.append(f'<g id="row{row}">{"".join(cards)}</g>')
         rows.append(f'<g transform="translate({-row*77} 0)"><g class="flow"><use xlink:href="#row{row}"/><use xlink:href="#row{row}" x="{span}"/></g></g>')
-    # The two moving strips frame the transparent logo rather than running
-    # underneath the wordmark. No opaque panel or logo mask is needed.
+    # Soft elliptical shading defines the identity without a visible panel.
+    # The two moving strips continue to frame the transparent logo.
     defs=f'''{icon_definitions()}{technology_tile_definitions()}<linearGradient id="fade"><stop stop-color="#000"/><stop offset=".13" stop-color="#fff"/><stop offset=".87" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<radialGradient id="identity-halo"><stop stop-color="#3b4048" stop-opacity=".52"/><stop offset=".46" stop-color="#353941" stop-opacity=".32"/><stop offset="1" stop-color="#22252a" stop-opacity="0"/></radialGradient>
 <mask id="edges"><rect width="{w}" height="{h}" fill="url(#fade)"/></mask>
 <clipPath id="banner-crop"><rect x="5" width="{w-5}" height="{h}"/></clipPath>
 <style>@keyframes stream{{from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}}} .flow{{animation:stream {len(ICONS)*2.2}s linear infinite}} @media(prefers-reduced-motion:reduce){{.flow{{animation:none}}}}</style>{"".join(row_defs)}'''
     body=f'<g clip-path="url(#banner-crop)"><g mask="url(#edges)" opacity=".70">{"".join(rows)}</g>'
     logo_y=99 if mobile else 102
+    body+=f'<ellipse cx="{mid}" cy="{logo_y+logo_h*.38}" rx="{logo_w*.43}" ry="{logo_h*.53}" fill="url(#identity-halo)"/><ellipse cx="{mid}" cy="{logo_y+logo_h*.85}" rx="{logo_w*.65}" ry="{logo_h*.23}" fill="url(#identity-halo)" opacity=".85"/>'
     body+=f'<image x="{mid-logo_w/2}" y="{logo_y}" width="{logo_w}" height="{logo_h}" xlink:href="data:image/png;base64,{LOGO}"/>'
     ty=371 if mobile else 411
     body+=text(mid,ty,TAGLINE,25 if mobile else 38,INK,700,"middle")
@@ -158,21 +161,30 @@ def capabilities(mobile=False):
 @lru_cache(maxsize=2)
 def security(mobile=False):
     w=480 if mobile else 960
-    h=150 if mobile else 140
-    sx,sy=(34,42) if mobile else (34,31)
-    body=f'<g transform="translate({sx} {sy}) scale({.77 if mobile else .8})"><path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="#24272c" stroke="{ORANGE}" stroke-width="2.8" stroke-linejoin="round"/><path d="m28 51 13 13 27-28" fill="none" stroke="{ORANGE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'
-    x=130 if mobile else 135
-    body+=text(x,48,"Security & reliability",28 if mobile else 34,INK,700)
-    for k,line in enumerate(SECURITY_LINES):
-        body+=text(x,80+k*25,line,19 if mobile else 21,MUTED)
-    return h,body
-
-
-@lru_cache(maxsize=2)
-def connect(mobile=False):
-    w,h=(480,106) if mobile else (960,100)
-    body=text(32,47,CONTACT_HEADING,31 if mobile else 37,INK,700)
-    body+=text(32,77,CONTACT_COPY,20 if mobile else 22,MUTED)
+    h=246 if mobile else 185
+    # A single layered shield, with prevention and recovery as the two
+    # distinct service areas. Avoid badges suggesting a certification.
+    body=heading("Security & reliability",w)
+    sx,sy=(34,91) if mobile else (34,70)
+    shield_scale=1.08 if mobile else 1.02
+    body+=f'''<defs><linearGradient id="shield-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#30343a"/><stop offset="1" stop-color="#1b1e23"/></linearGradient></defs>
+<g transform="translate({sx} {sy}) scale({shield_scale})">
+<path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="url(#shield-fill)" stroke="{ORANGE}" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M48 11 82 24v22c0 21-12 35-34 47C26 81 14 67 14 46V24Z" fill="none" stroke="#5b433b" stroke-width="1.4" stroke-linejoin="round"/>
+<path d="m28 51 13 13 27-28" fill="none" stroke="{ORANGE}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>'''
+    services=(
+        ("Protect", ("Network & firewall", "hardening")),
+        ("Recover", ("Backup solutions &", "disaster recovery")),
+    )
+    for i,(label,lines) in enumerate(services):
+        x=(160 if mobile else 166+i*378)
+        y=(85+i*79 if mobile else 91)
+        body+=text(x,y,label,24 if mobile else 26,INK,700)
+        for k,line in enumerate(lines):
+            body+=text(x,y+27+k*24,line,20 if mobile else 22,MUTED)
+    if not mobile:
+        body+='<path d="M516 76v79" stroke="#353a41"/>'
     return h,body
 
 
@@ -186,7 +198,7 @@ def profile_description(project_titles):
         + " Security and reliability services: " + "; ".join(SECURITY_LINES).lower() + "."
         + " Core technologies: " + ", ".join(label for _, label, _ in CORE)
         + ". Portfolio: " + "; ".join(project_titles)
-        + f". {CONTACT_HEADING}: {CONTACT_COPY} Contact: {CONTACT_EMAIL}."
+        + f". Contact Geek Powered: {CONTACT_EMAIL}."
     )
 
 
@@ -196,8 +208,7 @@ def compose(portfolio_svg, portfolio_height, project_titles, mobile=False):
     ch,caps=capabilities(mobile)
     th,tech=technologies(mobile)
     sh,secure=security(mobile)
-    fh,footer=connect(mobile)
-    sections=[(hh,head),(ch,caps),(th,tech),(sh,secure),(portfolio_height,portfolio_svg),(fh,footer)]
+    sections=[(hh,head),(ch,caps),(th,tech),(sh,secure),(portfolio_height,portfolio_svg)]
     total=sum(h for h,_ in sections)
     out=[]; y=0
     for i,(height,body) in enumerate(sections):

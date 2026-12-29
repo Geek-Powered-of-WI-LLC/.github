@@ -1,10 +1,10 @@
 <!-- PORTFOLIO:START -->
 <picture>
   <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">
-  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, managed IT and support. Security and reliability services: network &amp; firewall hardening; backup solutions &amp; disaster recovery. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Build with us: Have a project or want to collaborate? Contact: info@geekpowered.com.">
+  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, managed IT and support. Security and reliability services: network &amp; firewall hardening; backup solutions &amp; disaster recovery. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Contact Geek Powered: info@geekpowered.com.">
 </picture>
 
-<p align="center"><strong><a href="mailto:info@geekpowered.com">Start a conversation</a></strong> · <a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>
+<p align="left"><strong><a href="https://geekpowered.com/consultation/">Contact Us</a> · <a href="https://geekpowered.com/">Who We Are</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></strong></p>
 
 <details>
 <summary>Read the profile as text</summary>
