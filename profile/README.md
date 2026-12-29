@@ -1,10 +1,10 @@
 <!-- PORTFOLIO:START -->
 <picture>
   <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">
-  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, security and reliability. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Build with us: info@geekpowered.com.">
+  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, managed IT and support. Security and reliability: network and firewall hardening, backup solutions and disaster recovery. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Start a conversation: info@geekpowered.com.">
 </picture>
 
-<p align="center"><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a> · <a href="mailto:info@geekpowered.com">Start a conversation</a></p>
+<p align="center"><strong><a href="mailto:info@geekpowered.com">Start a conversation →</a></strong><br><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>
 
 <details>
 <summary>Browse individual projects</summary>

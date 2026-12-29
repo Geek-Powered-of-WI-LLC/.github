@@ -15,9 +15,9 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import compose
+    from .build_profile_assets import compose, ORANGE
 else:
-    from build_profile_assets import compose
+    from build_profile_assets import compose, ORANGE
 
 ROOT = Path(__file__).resolve().parents[1]
 FEED = "https://geekpowered.com/category/portfolio-projects/feed/"
@@ -119,7 +119,7 @@ def fetch() -> bytes:
 def render(projects: list[Project], mobile: bool = False) -> str:
     if not projects:
         raise ValueError("No portfolio projects to render")
-    w, h = (480, 370) if mobile else (960, 336)
+    w, h = (480, 306) if mobile else (960, 265)
     ns = "http://www.w3.org/2000/svg"
     def text(x, y, value, size, color="#f5f3ef", weight=500, anchor="start"):
         return f'<text x="{x}" y="{y}" font-family="Arial,Helvetica,sans-serif" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{escape(value)}</text>'
@@ -131,38 +131,39 @@ def render(projects: list[Project], mobile: bool = False) -> str:
         summary_lines = textwrap.wrap(project.description, width=44 if mobile else 82,
                                       max_lines=4 if mobile else 3, placeholder="…")
         pub = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
-        slide = f'<g transform="translate({index*w} 0)">'
-        slide += text(32, 108, pub, 16, "#ff885f", 700)
-        y = 140
+        slide = f'<g transform="translate({-index*w} 0)">'
+        slide += text(32, 84, pub, 16, "#bbc1c9", 600)
+        y = 115
         for line in title_lines:
             slide += text(32, y, line, 24 if mobile else 29, weight=700)
-            y += 27 if mobile else 33
-        y += 7
+            y += 26 if mobile else 31
+        y += 4
         for line in summary_lines:
             slide += text(32, y, line, 17 if mobile else 19, "#bbc1c9")
-            y += 21
-        # Slide position displays even in a viewer that does not animate.
-        for n in range(len(projects)) if len(projects) <= 12 else ():
-            slide += f'<circle cx="{32+n*10}" cy="{h-29}" r="3" fill="{"#f05423" if n==index else "#5c6169"}"/>'
-        slide += text(w-32, h-24, f"{index+1:02d} / {len(projects):02d}", 15, "#ff885f", 700, "end")
+            y += 20
+        # An ordinal progress bar, not dots that resemble interactive controls.
+        barw=126 if mobile else 168
+        slide += f'<rect x="32" y="{h-24}" width="{barw}" height="3" rx="1.5" fill="#393e45"/><rect x="32" y="{h-24}" width="{barw*(index+1)/len(projects)}" height="3" rx="1.5" fill="{ORANGE}"/>'
+        slide += text(w-32, h-17, f"Project {index+1:02d} of {len(projects):02d}", 15, "#bbc1c9", 600, "end")
         slides.append(slide+"</g>")
-    # Duplicate the first slide after the last for a seamless loop. Each slide
+    # Place slides to the left of the first, then move the track positively.
+    # Duplicate the first at the leftmost end for a seamless loop. Each slide
     # holds for 5.4s and transitions for .6s. No scripts or remote references.
     count = len(projects)
     keyframes = []
     for n in range(count):
         start, hold = n/count*100, (n+.9)/count*100
-        keyframes.append(f"{start:.5f}%,{hold:.5f}%{{transform:translateX(-{n*w}px)}}")
-    keyframes.append(f"100%{{transform:translateX(-{count*w}px)}}")
+        keyframes.append(f"{start:.5f}%,{hold:.5f}%{{transform:translateX({n*w}px)}}")
+    keyframes.append(f"100%{{transform:translateX({count*w}px)}}")
     css = ("@keyframes portfolio{" + "".join(keyframes) + "} "
            f".track{{animation:portfolio {count*6}s ease-in-out infinite}} "
            "@media(prefers-reduced-motion:reduce){.track{animation:none}}") if count > 1 else ""
     body = "".join(slides)
     if count > 1:
-        body += f'<g transform="translate({count*w} 0)">{slides[0]}</g>'
-    portfolio = f"""<defs><clipPath id="portfolio-clip"><rect x="5" y="91" width="{w-5}" height="{h-91}"/></clipPath><style>{css}</style></defs>
+        body += f'<g transform="translate({-count*w} 0)">{slides[0]}</g>'
+    portfolio = f"""<defs><clipPath id="portfolio-clip"><rect x="5" y="62" width="{w-5}" height="{h-62}"/></clipPath><style>{css}</style></defs>
 {text(32,48,"Portfolio",30 if mobile else 34,weight=700)}
-<path d="M32 74H{w-32}" stroke="#3d4148"/>
+
 <g clip-path="url(#portfolio-clip)"><g class="track">{body}</g></g>"""
     return compose(portfolio, h, [p.title for p in projects], mobile)
 
@@ -175,13 +176,13 @@ def update(projects: list[Project], root: Path = ROOT) -> bool:
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
-    alt = escape("Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, security and reliability. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: " + "; ".join(p.title for p in projects) + ". Build with us: info@geekpowered.com.", quote=True)
+    alt = escape("Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, managed IT and support. Security and reliability: network and firewall hardening, backup solutions and disaster recovery. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: " + "; ".join(p.title for p in projects) + ". Start a conversation: info@geekpowered.com.", quote=True)
     links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
     link = ('<picture>\n'
             '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
             f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
-            '<p align="center"><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a> · <a href="mailto:info@geekpowered.com">Start a conversation</a></p>\n\n'
+            '<p align="center"><strong><a href="mailto:info@geekpowered.com">Start a conversation →</a></strong><br><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>\n\n'
             '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]

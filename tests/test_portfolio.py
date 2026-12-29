@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -64,6 +65,27 @@ class PortfolioTests(unittest.TestCase):
             for p in projects:
                 self.assertIn(p.title,xml.find("s:title",NS).text)
 
+    def test_portfolio_moves_right_and_wraps_without_reversing(self):
+        projects = parse_feed(FIXTURE)
+        for mobile in (False, True):
+            svg = render(projects, mobile)
+            root = ET.fromstring(svg)
+            w = int(root.attrib["width"])
+            track = root.find(".//s:g[@class='track']", NS)
+            slides = list(track)
+            for index, slide in enumerate(slides[:-1]):
+                self.assertEqual(slide.attrib["transform"], f"translate({-index*w} 0)")
+            self.assertEqual(slides[-1].attrib["transform"], f"translate({-len(projects)*w} 0)")
+            self.assertEqual(ET.tostring(slides[-1][0]), ET.tostring(slides[0]))
+            css = next(node.text for node in root.findall(".//s:style", NS) if "@keyframes portfolio" in (node.text or ""))
+            keyframes = re.findall(r"translateX\((-?\d+)px\)", css)
+            offsets = [int(v) for v in keyframes]
+            self.assertEqual(offsets, list(range(0, (len(projects)+1)*w, w)))
+            self.assertEqual(-len(projects)*w + offsets[-1], 0)
+            self.assertEqual(offsets[0], 0)
+            self.assertIn("Project 01 of 07", svg)
+            self.assertNotIn('cx=', ET.tostring(track, encoding="unicode"))
+
     def test_continuous_composition_and_left_to_right_stream(self):
         for mobile in (False, True):
             svg = render(parse_feed(FIXTURE), mobile)
@@ -74,7 +96,9 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(len(CORE), 6)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
             self.assertIn("Core technologies", svg)
-            self.assertIn("Build with us", svg)
+            self.assertIn("Start a conversation", svg)
+            self.assertIn("Security &amp; reliability", svg)
+            self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
     def test_update_idempotent_and_preserves_surrounding_content(self):
         with tempfile.TemporaryDirectory() as path:
