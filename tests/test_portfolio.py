@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from hashlib import sha256
 from html import escape
 import json
 import re
@@ -260,7 +261,9 @@ class PortfolioTests(unittest.TestCase):
             new = readme.read_text()
             for project in projects:
                 self.assertIn(project.url, new)
-            self.assertIn("assets/profile-mobile.svg", new)
+            for name in ("profile.svg", "profile-mobile.svg"):
+                version = sha256((root / "profile/assets" / name).read_bytes()).hexdigest()[:16]
+                self.assertIn(f"assets/{name}?v={version}", new)
             self.assertIn("https://geekpowered.com/portfolio/",new)
             self.assertIn("Read the profile as text",new)
             self.assertIn("Browse individual projects",new)

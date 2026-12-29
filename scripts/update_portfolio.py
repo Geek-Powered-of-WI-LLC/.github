@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass, replace
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -192,18 +193,22 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
                     f'<h3>What we build</h3>\n<ul>\n{capabilities}\n</ul>\n'
                     f'<h3>Engineering principles</h3>\n<ul>\n{principles}\n</ul>\n'
                     '</details>\n\n')
+    svg, mobile_svg = render(showcase), render(showcase, mobile=True)
+    ET.fromstring(svg)
+    ET.fromstring(mobile_svg)
+    # GitHub and browsers can cache a raw branch URL across deployments.
+    # Version each URL with the bytes the generator actually wrote.
+    desktop_version = sha256(svg.encode("utf-8")).hexdigest()[:16]
+    mobile_version = sha256(mobile_svg.encode("utf-8")).hexdigest()[:16]
     link = ('<picture>\n'
-            '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
-            f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
+            f'  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg?v={mobile_version}">\n'
+            f'  <img src="assets/profile.svg?v={desktop_version}" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
             f'<p><a href="{COMPANY_URL}">Geek Powered</a> · <a href="{PORTFOLIO_URL}">Portfolio</a> · '
             f'<a href="{CONTACT_URL}">Contact</a></p>\n\n'
             + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    svg, mobile_svg = render(showcase), render(showcase, mobile=True)
-    ET.fromstring(svg)
-    ET.fromstring(mobile_svg)
     return {readme: new, card: svg, mobile_card: mobile_svg,
             root / SNAPSHOT: snapshot_text(projects)}
 
