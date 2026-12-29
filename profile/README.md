@@ -1,25 +1,10 @@
-<p align="left">
-  <a href="https://geekpowered.com/"><picture>
-    <source media="(max-width: 600px)" srcset="assets/header-mobile.svg">
-    <img src="assets/header.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. Custom software, web platforms, hosting and automation. Security and maintainability at the core.">
-  </picture></a>
-</p>
-
-<picture>
-  <source media="(max-width: 600px)" srcset="assets/capabilities-mobile.svg">
-  <img src="assets/capabilities.svg" width="100%" alt="What we build: software and web, infrastructure and hosting, automation, security and reliability.">
-</picture>
-
-<picture>
-  <source media="(max-width: 600px)" srcset="assets/technologies-mobile.svg">
-  <img src="assets/technologies.svg" width="100%" alt="Technologies: WordPress, WooCommerce, PHP, JavaScript, Node.js, Python, HTML5, CSS, Vue.js, Electron, Flask, Linux, Proxmox, NGINX, Apache, Redis, Git, GitHub Actions, Bash, n8n, Bootstrap.">
-</picture>
-
 <!-- PORTFOLIO:START -->
-<a href="https://geekpowered.com/portfolio/"><picture>
-  <source media="(max-width: 600px)" srcset="assets/latest-project-mobile.svg">
-  <img src="assets/latest-project.svg" width="100%" alt="Portfolio showcase: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization">
-</picture></a>
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">
+  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, security and reliability. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Build with us: info@geekpowered.com.">
+</picture>
+
+<p align="center"><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a> · <a href="mailto:info@geekpowered.com">Start a conversation</a></p>
 
 <details>
 <summary>Browse individual projects</summary>
@@ -34,8 +19,3 @@
 </ul>
 </details>
 <!-- PORTFOLIO:END -->
-
-<a href="mailto:info@geekpowered.com"><picture>
-  <source media="(max-width: 600px)" srcset="assets/connect-mobile.svg">
-  <img src="assets/connect.svg" width="100%" alt="Build with us — Have a project or want to collaborate? Start a conversation with Geek Powered.">
-</picture></a>

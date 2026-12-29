@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
+from scripts.build_profile_assets import CORE, ICONS
 from scripts.update_portfolio import Project, extract_excerpt, parse_feed, render, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
@@ -48,7 +49,7 @@ class PortfolioTests(unittest.TestCase):
             xml = ET.fromstring(svg)
             self.assertIsNone(xml.find(".//s:script", NS))
             self.assertIn("&lt;script&gt; &amp;", svg)
-            self.assertNotIn("@keyframes",svg)
+            self.assertNotIn("@keyframes portfolio",svg)
             self.assertEqual(xml.attrib["width"], "480" if mobile else "960")
 
     def test_animated_showcase_retains_all_projects(self):
@@ -63,6 +64,18 @@ class PortfolioTests(unittest.TestCase):
             for p in projects:
                 self.assertIn(p.title,xml.find("s:title",NS).text)
 
+    def test_continuous_composition_and_left_to_right_stream(self):
+        for mobile in (False, True):
+            svg = render(parse_feed(FIXTURE), mobile)
+            root = ET.fromstring(svg)
+            span = 154 * len(ICONS)
+            self.assertIn(f"from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}", svg)
+            self.assertIn(f'M3 0V{root.attrib["height"]}', svg)
+            self.assertEqual(len(CORE), 6)
+            self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
+            self.assertIn("Core technologies", svg)
+            self.assertIn("Build with us", svg)
+
     def test_update_idempotent_and_preserves_surrounding_content(self):
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
@@ -74,11 +87,11 @@ class PortfolioTests(unittest.TestCase):
             new = readme.read_text()
             for project in projects:
                 self.assertIn(project.url, new)
-            self.assertIn("assets/latest-project-mobile.svg", new)
+            self.assertIn("assets/profile-mobile.svg", new)
             self.assertIn("https://geekpowered.com/portfolio/",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
-            mobile = root / "profile/assets/latest-project-mobile.svg"
+            mobile = root / "profile/assets/profile-mobile.svg"
             self.assertEqual(ET.parse(mobile).getroot().attrib["width"], "480")
             self.assertFalse(update(projects, root))
             self.assertEqual(new, readme.read_text())
@@ -99,7 +112,7 @@ class PortfolioTests(unittest.TestCase):
             root = Path(path)
             (root / "profile/assets").mkdir(parents=True)
             readme = root / "profile/README.md"
-            card = root / "profile/assets/latest-project.svg"
+            card = root / "profile/assets/profile.svg"
             readme.write_text("broken")
             card.write_text("previous")
             with self.assertRaises(ValueError):

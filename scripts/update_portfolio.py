@@ -14,6 +14,11 @@ from urllib.parse import urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
+if __package__:
+    from .build_profile_assets import compose
+else:
+    from build_profile_assets import compose
+
 ROOT = Path(__file__).resolve().parents[1]
 FEED = "https://geekpowered.com/category/portfolio-projects/feed/"
 MAX_BYTES = 2_000_000
@@ -114,7 +119,7 @@ def fetch() -> bytes:
 def render(projects: list[Project], mobile: bool = False) -> str:
     if not projects:
         raise ValueError("No portfolio projects to render")
-    w, h = (480, 342) if mobile else (960, 290)
+    w, h = (480, 370) if mobile else (960, 336)
     ns = "http://www.w3.org/2000/svg"
     def text(x, y, value, size, color="#f5f3ef", weight=500, anchor="start"):
         return f'<text x="{x}" y="{y}" font-family="Arial,Helvetica,sans-serif" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{escape(value)}</text>'
@@ -127,19 +132,19 @@ def render(projects: list[Project], mobile: bool = False) -> str:
                                       max_lines=4 if mobile else 3, placeholder="…")
         pub = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
         slide = f'<g transform="translate({index*w} 0)">'
-        slide += text(25, 108, pub, 16, "#ff885f", 700)
+        slide += text(32, 108, pub, 16, "#ff885f", 700)
         y = 140
         for line in title_lines:
-            slide += text(25, y, line, 24 if mobile else 29, weight=700)
+            slide += text(32, y, line, 24 if mobile else 29, weight=700)
             y += 27 if mobile else 33
         y += 7
         for line in summary_lines:
-            slide += text(25, y, line, 17 if mobile else 19, "#bbc1c9")
+            slide += text(32, y, line, 17 if mobile else 19, "#bbc1c9")
             y += 21
         # Slide position displays even in a viewer that does not animate.
         for n in range(len(projects)) if len(projects) <= 12 else ():
-            slide += f'<circle cx="{25+n*10}" cy="{h-22}" r="3" fill="{"#f05423" if n==index else "#5c6169"}"/>'
-        slide += text(w-25, h-16, f"{index+1:02d} / {len(projects):02d}   View portfolio →", 15, "#ff885f", 700, "end")
+            slide += f'<circle cx="{32+n*10}" cy="{h-29}" r="3" fill="{"#f05423" if n==index else "#5c6169"}"/>'
+        slide += text(w-32, h-24, f"{index+1:02d} / {len(projects):02d}", 15, "#ff885f", 700, "end")
         slides.append(slide+"</g>")
     # Duplicate the first slide after the last for a seamless loop. Each slide
     # holds for 5.4s and transitions for .6s. No scripts or remote references.
@@ -155,32 +160,28 @@ def render(projects: list[Project], mobile: bool = False) -> str:
     body = "".join(slides)
     if count > 1:
         body += f'<g transform="translate({count*w} 0)">{slides[0]}</g>'
-    return f"""<svg xmlns="{ns}" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-labelledby="title">
-<title id="title">Portfolio — {escape("; ".join(p.title for p in projects))}</title>
-<defs><clipPath id="clip"><rect x="0" y="91" width="{w}" height="{h-91}" rx="12"/></clipPath><style>{css}</style></defs>
-<rect width="{w}" height="{h}" rx="12" fill="#181a1e"/>
-<rect x="24" y="26" width="5" height="34" rx="2" fill="#f05423"/>
-{text(41,53,"Portfolio",29 if mobile else 34,weight=700)}
-{text(25,80,"Projects we’ve delivered.",16 if mobile else 19,"#bbc1c9")}
-<path d="M25 92H{w-25}" stroke="#3d4148"/>
-<g clip-path="url(#clip)"><g class="track">{body}</g></g>
-</svg>
-"""
+    portfolio = f"""<defs><clipPath id="portfolio-clip"><rect x="5" y="91" width="{w-5}" height="{h-91}"/></clipPath><style>{css}</style></defs>
+{text(32,48,"Portfolio",30 if mobile else 34,weight=700)}
+<path d="M32 74H{w-32}" stroke="#3d4148"/>
+<g clip-path="url(#portfolio-clip)"><g class="track">{body}</g></g>"""
+    return compose(portfolio, h, [p.title for p in projects], mobile)
+
 
 
 def update(projects: list[Project], root: Path = ROOT) -> bool:
     readme = root / "profile/README.md"
-    card = root / "profile/assets/latest-project.svg"
-    mobile_card = root / "profile/assets/latest-project-mobile.svg"
+    card = root / "profile/assets/profile.svg"
+    mobile_card = root / "profile/assets/profile-mobile.svg"
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
-    alt = escape("Portfolio showcase: " + "; ".join(p.title for p in projects), quote=True)
+    alt = escape("Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, security and reliability. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: " + "; ".join(p.title for p in projects) + ". Build with us: info@geekpowered.com.", quote=True)
     links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
-    link = (f'<a href="https://geekpowered.com/portfolio/"><picture>\n'
-            '  <source media="(max-width: 600px)" srcset="assets/latest-project-mobile.svg">\n'
-            f'  <img src="assets/latest-project.svg" width="100%" alt="{alt}">\n'
-            '</picture></a>\n\n'
+    link = ('<picture>\n'
+            '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
+            f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
+            '</picture>\n\n'
+            '<p align="center"><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a> · <a href="mailto:info@geekpowered.com">Start a conversation</a></p>\n\n'
             '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
