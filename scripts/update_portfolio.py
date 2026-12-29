@@ -162,7 +162,7 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
     capabilities = "\n".join(f"<li><strong>{escape(title)}</strong> — {escape(' '.join(lines))}</li>" for title, lines, _ in CAPS)
     technologies = "\n".join(
-        f"<li><strong>{escape(name)}</strong> — {escape(', '.join(label for label,_ in items))}</li>"
+        f"<li><strong>{escape(name)}</strong> — {escape(' — '.join(items))}</li>"
         for name,items in STACK
     )
     def principle_list(pillars):
@@ -182,7 +182,7 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
             '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
             f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
-            f'<p align="left"><strong><a href="{CONTACT_URL}">Contact Us</a> · <a href="{COMPANY_URL}">Who We Are</a> · <a href="{PORTFOLIO_URL}">Portfolio</a></strong></p>\n\n'
+            f'<h3 align="left"><a href="{CONTACT_URL}">Contact Us</a> · <a href="{COMPANY_URL}">Who We Are</a> · <a href="{PORTFOLIO_URL}">Portfolio</a></h3>\n\n'
             + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]

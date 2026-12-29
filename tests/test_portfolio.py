@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, ICONS
+from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
 from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
@@ -51,7 +51,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertIsNone(xml.find(".//s:script", NS))
             self.assertIn("&lt;script&gt; &amp;", svg)
             self.assertNotIn("@keyframes portfolio",svg)
-            self.assertEqual(xml.attrib["width"], "480" if mobile else "960")
+            self.assertEqual(xml.attrib["width"], str(MOBILE_WIDTH if mobile else DESKTOP_WIDTH))
 
     def test_animated_showcase_retains_all_projects(self):
         projects = parse_feed(FIXTURE)
@@ -110,8 +110,8 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("stack-")]),5)
             self.assertNotIn("Build with us", svg)
             self.assertIn("identity-halo", svg)
-            self.assertIn("Secure by design", svg)
-            self.assertIn("Recoverability", svg)
+            self.assertIn("Secure design", svg)
+            self.assertIn("Recovery readiness", svg)
             self.assertIn("Standards &amp; interoperability", svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
@@ -120,26 +120,31 @@ class PortfolioTests(unittest.TestCase):
         self.assertEqual([group for group,_ in STACK],
                          ["AI & agent engineering", "Software engineering", "Data & integrations",
                           "Infrastructure", "Platform engineering"])
-        self.assertFalse(any(slug == "wordpress" for _,items in STACK for _,slug in items))
+        self.assertFalse(any("WordPress" in label for _,items in STACK for label in items))
         for mobile in (False, True):
             root = ET.fromstring(render(projects,mobile))
             visible = ["".join(t.itertext()) for t in root.findall(".//s:text",NS)]
             headings = ["What we build","Engineering stack","Security","Reliability",
                         "Standards & interoperability","Portfolio"]
+            if mobile:
+                headings[4:5] = ["Standards &", "interoperability"]
             self.assertEqual([s for s in visible if s in headings],headings)
             for title,items in STACK:
                 self.assertIn(title,visible)
-                for label,_ in items:
+                for label in items:
                     self.assertIn(label,visible)
             for title,desc in SECURITY + RELIABILITY:
                 self.assertIn(title,visible)
-                for line in desc:
-                    self.assertIn(line,visible)
+                if mobile:
+                    self.assertIn(" ".join(desc),visible)
+                else:
+                    for line in desc:
+                        self.assertIn(line,visible)
             for group,items in STANDARDS:
                 self.assertIn(group,visible)
                 for item in items:
                     self.assertIn(item,visible)
-            self.assertTrue(any("no certification implied" in line for line in visible))
+            self.assertIn(STANDARDS_NOTE," ".join(visible))
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
             (root/"profile/assets").mkdir(parents=True)
@@ -150,7 +155,7 @@ class PortfolioTests(unittest.TestCase):
                 self.assertIn(group,readme)
                 for item in items:
                     self.assertIn(item,readme)
-            self.assertIn("no certification implied",readme)
+            self.assertIn(STANDARDS_NOTE,readme)
             self.assertNotIn("SOC 2",readme)
 
     def test_svg_references_are_local_and_unique(self):
@@ -215,7 +220,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn("Browse individual projects",new)
             self.assertIn('href="https://geekpowered.com/consultation/">Contact Us',new)
             self.assertIn('href="https://geekpowered.com/">Who We Are',new)
-            self.assertIn('<p align="left"><strong>',new)
+            self.assertIn('<h3 align="left">',new)
             self.assertNotIn("Start a conversation",new)
             self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
