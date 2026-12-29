@@ -1,10 +1,24 @@
 <!-- PORTFOLIO:START -->
 <picture>
   <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">
-  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, managed IT and support. Security and reliability: network and firewall hardening, backup solutions and disaster recovery. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Start a conversation: info@geekpowered.com.">
+  <img src="assets/profile.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate. What we build: software and web, infrastructure and hosting, automation, managed IT and support. Security and reliability services: network &amp; firewall hardening; backup solutions &amp; disaster recovery. Core technologies: Linux, Proxmox, WordPress, PHP, JavaScript / Vue, GitHub Actions. Portfolio: Geek Powered Photo Booth — Available for Rent; Preserving Local Journalism Online for a New Generation; Scaling Product Listings with Smart Automation; Municipal Website &amp; Online Payments for Village of Argyle; Digital Signage &amp; Public Wi-Fi for Farmington Town Hall; Digital Signage for Blanchardville Co-Op; Digital Menus and Communication Modernization. Build with us: Have a project or want to collaborate? Contact: info@geekpowered.com.">
 </picture>
 
-<p align="center"><strong><a href="mailto:info@geekpowered.com">Start a conversation →</a></strong><br><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>
+<p align="center"><strong><a href="mailto:info@geekpowered.com">Start a conversation</a></strong> · <a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>
+
+<details>
+<summary>Read the profile as text</summary>
+<p><strong>Geek Powered — Build. Host. Secure. Automate.</strong> Custom software, web platforms, hosting and automation.</p>
+<p><strong>What we build</strong></p>
+<ul>
+<li><strong>Software &amp; web</strong> — Custom applications, websites, APIs and integrations.</li>
+<li><strong>Infrastructure &amp; hosting</strong> — Managed hosting, servers, networks and cloud services.</li>
+<li><strong>Automation</strong> — Connected workflows and repeatable software delivery.</li>
+<li><strong>Managed IT &amp; support</strong> — Troubleshooting, maintenance and hands-on technical support.</li>
+</ul>
+<p><strong>Core technologies:</strong> Linux (operating systems); Proxmox (infrastructure); WordPress (web platforms); PHP (backend); JavaScript / Vue (frontend); GitHub Actions (delivery).</p>
+<p><strong>Security and reliability services:</strong> Network &amp; firewall hardening; Backup solutions &amp; disaster recovery.</p>
+</details>
 
 <details>
 <summary>Browse individual projects</summary>

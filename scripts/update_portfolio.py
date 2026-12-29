@@ -16,10 +16,10 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import profile_description, CONTACT_EMAIL
+    from .build_profile_assets import profile_description, CONTACT_EMAIL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
     from .portfolio_svg import render
 else:
-    from build_profile_assets import profile_description, CONTACT_EMAIL
+    from build_profile_assets import profile_description, CONTACT_EMAIL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
     from portfolio_svg import render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -160,12 +160,19 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
         raise ValueError("README must contain one ordered portfolio marker pair")
     alt = escape(profile_description([p.title for p in projects]), quote=True)
     links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
+    capabilities = "\n".join(f"<li><strong>{escape(title)}</strong> — {escape(' '.join(lines))}</li>" for title, lines, _ in CAPS)
+    technologies = "; ".join(f"{label} ({category.lower()})" for category, label, _ in CORE)
+    profile_text = ('<details>\n<summary>Read the profile as text</summary>\n'
+                    f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}</p>\n'
+                    f'<p><strong>What we build</strong></p>\n<ul>\n{capabilities}\n</ul>\n'
+                    f'<p><strong>Core technologies:</strong> {escape(technologies)}.</p>\n'
+                    f'<p><strong>Security and reliability services:</strong> {escape("; ".join(SECURITY_LINES))}.</p>\n</details>\n\n')
     link = ('<picture>\n'
             '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
             f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
-            f'<p align="center"><strong><a href="mailto:{escape(CONTACT_EMAIL, quote=True)}">Start a conversation →</a></strong><br><a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>\n\n'
-            '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
+            f'<p align="center"><strong><a href="mailto:{escape(CONTACT_EMAIL, quote=True)}">Start a conversation</a></strong> · <a href="https://geekpowered.com/">Company website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>\n\n'
+            + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
     svg, mobile_svg = render(projects), render(projects, mobile=True)

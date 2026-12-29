@@ -13,7 +13,10 @@ LOGO = base64.b64encode((ASSETS / "logo.png").read_bytes()).decode()
 INK, MUTED, ORANGE, BG = "#f5f3ef", "#bbc1c9", "#f05423", "#181a1e"
 TAGLINE = "Build. Host. Secure. Automate."
 CONTACT_EMAIL = "info@geekpowered.com"
-SECURITY_LINES = ("Network and firewall hardening,", "backup solutions and disaster recovery.")
+SECURITY_LINES = ("Network & firewall hardening", "Backup solutions & disaster recovery")
+INTRO = "Custom software, web platforms, hosting and automation."
+CONTACT_HEADING = "Build with us"
+CONTACT_COPY = "Have a project or want to collaborate?"
 CORE = [
     ("Operating systems", "Linux", ("linux",)),
     ("Infrastructure", "Proxmox", ("proxmox",)),
@@ -60,35 +63,34 @@ def technology_tile_definitions():
 
 @lru_cache(maxsize=2)
 def header(mobile=False):
-    w,h = (480,342) if mobile else (960,402)
+    w,h = (480,438) if mobile else (960,478)
     mid=w/2
-    logo_w=250 if mobile else 344
+    logo_w=244 if mobile else 310
     logo_h=logo_w*315/500
     step=154
     span=step*len(ICONS)
     rows=[]; row_defs=[]
-    for row,y in enumerate((31,132) if mobile else (42,148)):
+    for row,y in enumerate((10,257) if mobile else (12,296)):
         order=ICONS[row*8:]+ICONS[:row*8]
         cards=[]
         for n,i in enumerate(order):
             cards.append(f'<use xlink:href="#tile-{i["slug"]}" x="{n*step}" y="{y}"/>')
         row_defs.append(f'<g id="row{row}">{"".join(cards)}</g>')
         rows.append(f'<g transform="translate({-row*77} 0)"><g class="flow"><use xlink:href="#row{row}"/><use xlink:href="#row{row}" x="{span}"/></g></g>')
-    # The original logo PNG is transparent. Dim only the moving artwork with
-    # overlapping edge and soft elliptical masks, not a panel behind the logo.
+    # The two moving strips frame the transparent logo rather than running
+    # underneath the wordmark. No opaque panel or logo mask is needed.
     defs=f'''{icon_definitions()}{technology_tile_definitions()}<linearGradient id="fade"><stop stop-color="#000"/><stop offset=".13" stop-color="#fff"/><stop offset=".87" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
-<radialGradient id="logo-fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="{logo_w*.88}" gradientTransform="translate({mid} {24+logo_h/2}) scale(1 .85)"><stop stop-color="#121212"/><stop offset=".55" stop-color="#303030"/><stop offset=".82" stop-color="#b0b0b0"/><stop offset="1" stop-color="#fff"/></radialGradient>
-<mask id="logo-soft"><rect width="{w}" height="{h}" fill="url(#logo-fade)"/></mask>
 <mask id="edges"><rect width="{w}" height="{h}" fill="url(#fade)"/></mask>
 <clipPath id="banner-crop"><rect x="5" width="{w-5}" height="{h}"/></clipPath>
 <style>@keyframes stream{{from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}}} .flow{{animation:stream {len(ICONS)*2.2}s linear infinite}} @media(prefers-reduced-motion:reduce){{.flow{{animation:none}}}}</style>{"".join(row_defs)}'''
-    body=f'<g clip-path="url(#banner-crop)"><g mask="url(#edges)" opacity=".64"><g mask="url(#logo-soft)">{"".join(rows)}</g></g>'
-    body+=f'<image x="{mid-logo_w/2}" y="24" width="{logo_w}" height="{logo_h}" xlink:href="data:image/png;base64,{LOGO}"/>'
-    ty=244 if mobile else 304
-    body+=text(mid,ty,TAGLINE,23 if mobile else 38,INK,700,"middle")
-    lines=["Custom software, web platforms and hosting.","Security and maintainability at the core."] if mobile else ["Custom software, web platforms, hosting and automation.","Security and maintainability at the core."]
+    body=f'<g clip-path="url(#banner-crop)"><g mask="url(#edges)" opacity=".70">{"".join(rows)}</g>'
+    logo_y=99 if mobile else 102
+    body+=f'<image x="{mid-logo_w/2}" y="{logo_y}" width="{logo_w}" height="{logo_h}" xlink:href="data:image/png;base64,{LOGO}"/>'
+    ty=371 if mobile else 411
+    body+=text(mid,ty,TAGLINE,25 if mobile else 38,INK,700,"middle")
+    lines=["Custom software, web platforms,","hosting and automation."] if mobile else [INTRO]
     for n,line in enumerate(lines):
-        body+=text(mid,ty+(36 if mobile else 39)+n*(24 if mobile else 27),line,17 if mobile else 22,MUTED,500,"middle")
+        body+=text(mid,ty+(27 if mobile else 34)+n*23,line,19 if mobile else 23,MUTED,500,"middle")
     return h,body+"</g>",defs
 
 
@@ -101,29 +103,31 @@ def technologies(mobile=False):
     w=480 if mobile else 960
     cols=2
     gap=12; margin=32; cw=(w-2*margin-gap*(cols-1))/cols
-    ch=119 if mobile else 96
+    ch=125 if mobile else 96
     rows=(len(CORE)+cols-1)//cols
     h=65+rows*(ch+gap)+8
     body=heading("Core technologies",w)
     for n,(category,label,slugs) in enumerate(CORE):
         x=margin+(n%cols)*(cw+gap);y=65+(n//cols)*(ch+gap)
         body+=f'<g transform="translate({x} {y})"><rect width="{cw}" height="{ch}" rx="7" fill="#23262b" stroke="#3a3e45"/>'
-        size=46 if mobile else 52
-        plate=size+14
-        # Consistent dark backing and alignment; the actual marks keep their brand colors.
+        # Fixed icon slot for every technology. Pair JS/Vue inside one plate,
+        # preserving both marks without pushing the label out of alignment.
+        pw,ph=(82,58) if mobile else (80,64)
+        ix=(cw-pw)/2 if mobile else 14
+        iy=8 if mobile else (ch-ph)/2
+        body+=f'<rect x="{ix}" y="{iy}" width="{pw}" height="{ph}" rx="8" fill="#2d3239"/>'
+        size=46 if mobile else 50
+        if len(slugs)==2:
+            size=32 if mobile else 33
         for k,slug in enumerate(slugs):
-            if mobile:
-                ix=cw/2-plate/2 if len(slugs)==1 else cw/2-plate-3+k*(plate+6)
-                iy=8
-            else:
-                ix=12+k*(plate+5)
-                iy=(ch-plate)/2
-            body+=icon(BY_SLUG[slug],ix,iy,size,uniform=True)
+            dx=ix+(pw-size)/2 if len(slugs)==1 else ix+(pw-2*size-6)/2+k*(size+6)
+            dy=iy+(ph-size)/2
+            body+=f'<g transform="translate({dx} {dy}) scale({size/BY_SLUG[slug].get("viewBoxSize",24)})"><use xlink:href="#icon-{slug}"/></g>'
         if mobile:
-            body+=text(cw/2,88,label,20,INK,700,"middle")+text(cw/2,108,category,14,MUTED,500,"middle")
+            body+=text(cw/2,89,label,20,INK,700,"middle")+text(cw/2,110,category,16,MUTED,500,"middle")
         else:
-            tx=12+len(slugs)*(plate+5)+12
-            body+=text(tx,43,label,25,INK,700)+text(tx,66,category,16,MUTED)
+            tx=ix+pw+16
+            body+=text(tx,43,label,25,INK,700)+text(tx,67,category,18,MUTED)
         body+="</g>"
     return h,body
 
@@ -139,38 +143,36 @@ CAPS=[
 @lru_cache(maxsize=2)
 def capabilities(mobile=False):
     w=480 if mobile else 960
-    h=424 if mobile else 262
+    h=459 if mobile else 278
     body=heading("What we build",w)
     for n,(title,lines,mark) in enumerate(CAPS):
         x=32 if mobile else 32+(n%2)*458
-        y=72+n*82 if mobile else 76+(n//2)*87
-        body+=f'<g transform="translate({x} {y+6})" fill="none" stroke="{ORANGE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{mark}</g>'
-        body+=text(x+48,y+26,title,22 if mobile else 24,INK,700)
+        y=75+n*94 if mobile else 76+(n//2)*96
+        body+=f'<g transform="translate({x} {y+7})" fill="none" stroke="{ORANGE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{mark}</g>'
+        body+=text(x+48,y+26,title,24 if mobile else 25,INK,700)
         for k,line in enumerate(lines):
-            body+=text(x+48,y+48+k*20,line,17,MUTED)
+            body+=text(x+48,y+51+k*23,line,20 if mobile else 19,MUTED)
     return h,body
 
 
 @lru_cache(maxsize=2)
 def security(mobile=False):
     w=480 if mobile else 960
-    h=144 if mobile else 150
-    sx,sy=(35,32) if mobile else (45,22)
-    body=f'<g transform="translate({sx} {sy}) scale({.82 if mobile else 1.15})"><path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="#24272c" stroke="{ORANGE}" stroke-width="2.8" stroke-linejoin="round"/><path d="m28 51 13 13 27-28" fill="none" stroke="{ORANGE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'
-    x=132 if mobile else 184
-    body+=text(x,51,"Security & reliability",28 if mobile else 34,INK,700)
-    lines=SECURITY_LINES if mobile else [" ".join(SECURITY_LINES)]
-    for k,line in enumerate(lines):
-        body+=text(x,83+k*24,line,17 if mobile else 20,MUTED)
+    h=150 if mobile else 140
+    sx,sy=(34,42) if mobile else (34,31)
+    body=f'<g transform="translate({sx} {sy}) scale({.77 if mobile else .8})"><path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="#24272c" stroke="{ORANGE}" stroke-width="2.8" stroke-linejoin="round"/><path d="m28 51 13 13 27-28" fill="none" stroke="{ORANGE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'
+    x=130 if mobile else 135
+    body+=text(x,48,"Security & reliability",28 if mobile else 34,INK,700)
+    for k,line in enumerate(SECURITY_LINES):
+        body+=text(x,80+k*25,line,19 if mobile else 21,MUTED)
     return h,body
 
 
 @lru_cache(maxsize=2)
 def connect(mobile=False):
-    w,h=(480,133) if mobile else (960,125)
-    body=text(32,47,"Start a conversation",31 if mobile else 37,ORANGE,700)
-    body+=text(32,77,"Have a project or want to collaborate?",19,MUTED)
-    body+=text(32,105,CONTACT_EMAIL,19,INK,600)
+    w,h=(480,106) if mobile else (960,100)
+    body=text(32,47,CONTACT_HEADING,31 if mobile else 37,INK,700)
+    body+=text(32,77,CONTACT_COPY,20 if mobile else 22,MUTED)
     return h,body
 
 
@@ -181,10 +183,10 @@ def profile_description(project_titles):
     )
     return (
         f"Geek Powered — {TAGLINE} What we build: {capabilities_text}."
-        + " Security and reliability: " + " ".join(SECURITY_LINES).lower()
+        + " Security and reliability services: " + "; ".join(SECURITY_LINES).lower() + "."
         + " Core technologies: " + ", ".join(label for _, label, _ in CORE)
         + ". Portfolio: " + "; ".join(project_titles)
-        + f". Start a conversation: {CONTACT_EMAIL}."
+        + f". {CONTACT_HEADING}: {CONTACT_COPY} Contact: {CONTACT_EMAIL}."
     )
 
 

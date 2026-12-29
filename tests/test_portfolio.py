@@ -85,6 +85,17 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(offsets[0], 0)
             self.assertIn("Project 01 of 07", svg)
             self.assertNotIn('cx=', ET.tostring(track, encoding="unicode"))
+            self.assertNotIn("Project 01 of 07", ET.tostring(track, encoding="unicode"))
+            status = root.find(".//s:g[@id='portfolio-status']", NS)
+            self.assertIsNotNone(status)
+            groups = [child for child in status if child.attrib.get("class", "").startswith("status ")]
+            self.assertEqual(len(groups), len(projects))
+            for i, group in enumerate(groups):
+                self.assertNotIn("transform", group.attrib)
+                self.assertEqual(group.attrib["opacity"], "1" if i == 0 else "0")
+                self.assertIn(f"Project {i+1:02d} of 07", ET.tostring(group, encoding="unicode"))
+            self.assertIn("steps(1,end)", css)
+            self.assertIn(".track,.status{animation:none}", css)
 
     def test_continuous_composition_and_left_to_right_stream(self):
         for mobile in (False, True):
@@ -96,7 +107,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(len(CORE), 6)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
             self.assertIn("Core technologies", svg)
-            self.assertIn("Start a conversation", svg)
+            self.assertIn("Build with us", svg)
             self.assertIn("Security &amp; reliability", svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
@@ -158,6 +169,10 @@ class PortfolioTests(unittest.TestCase):
                 self.assertIn(project.url, new)
             self.assertIn("assets/profile-mobile.svg", new)
             self.assertIn("https://geekpowered.com/portfolio/",new)
+            self.assertIn("Read the profile as text",new)
+            self.assertIn("Browse individual projects",new)
+            self.assertIn("mailto:info@geekpowered.com",new)
+            self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
             mobile = root / "profile/assets/profile-mobile.svg"
