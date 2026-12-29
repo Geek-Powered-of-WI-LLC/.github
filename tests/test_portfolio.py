@@ -6,7 +6,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from scripts.build_profile_assets import CORE, ICONS
-from scripts.update_portfolio import Project, extract_excerpt, parse_feed, render, trusted_url, update
+from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
 NS = {"s":"http://www.w3.org/2000/svg"}
@@ -99,6 +99,51 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn("Start a conversation", svg)
             self.assertIn("Security &amp; reliability", svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
+
+    def test_svg_references_are_local_and_unique(self):
+        for mobile in (False, True):
+            root = ET.fromstring(render(parse_feed(FIXTURE), mobile))
+            ids = [node.attrib["id"] for node in root.iter() if "id" in node.attrib]
+            self.assertEqual(len(ids), len(set(ids)))
+            for node in root.findall(".//s:use", NS):
+                ref = node.attrib["{http://www.w3.org/1999/xlink}href"]
+                self.assertTrue(ref.startswith("#"))
+                self.assertIn(ref[1:], ids)
+            icons = [i for i in ids if i.startswith("icon-")]
+            tiles = [i for i in ids if i.startswith("tile-")]
+            self.assertEqual(len(icons), len(ICONS))
+            self.assertEqual(len(tiles), len(ICONS))
+
+    def test_snapshot_roundtrip_and_validation(self):
+        projects = parse_feed(FIXTURE)
+        with tempfile.TemporaryDirectory() as path:
+            snapshot = Path(path) / "portfolio.json"
+            snapshot.write_text(snapshot_text(projects))
+            self.assertEqual(load_snapshot(snapshot), projects)
+            snapshot.write_text(snapshot_text(projects).replace("geekpowered.com", "evil.example"))
+            with self.assertRaises(ValueError):
+                load_snapshot(snapshot)
+
+    def test_check_and_unchanged_outputs_do_not_write(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "profile/assets").mkdir(parents=True)
+            readme = root / "profile/README.md"
+            readme.write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            projects = parse_feed(FIXTURE)
+            self.assertTrue(update(projects, root))
+            paths = [p for p in root.rglob("*") if p.is_file()]
+            before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in paths}
+            self.assertFalse(update(projects, root))
+            self.assertFalse(update(projects, root, check=True))
+            self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in paths})
+            card = root / "profile/assets/profile.svg"
+            card.write_text("stale")
+            self.assertTrue(update(projects, root, check=True))
+            self.assertEqual(card.read_text(), "stale")
+            self.assertTrue(update(projects, root))
+            self.assertEqual(card.read_bytes(), before[card][0])
+            self.assertEqual(readme.stat().st_mtime_ns, before[readme][1])
 
     def test_update_idempotent_and_preserves_surrounding_content(self):
         with tempfile.TemporaryDirectory() as path:

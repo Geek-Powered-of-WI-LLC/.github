@@ -26,7 +26,7 @@ jobs:
           python3 scripts/update_portfolio.py
       - name: Commit only generated changes
         run: |
-          git add -- profile/README.md profile/assets/profile.svg profile/assets/profile-mobile.svg
+          git add -- assets-source/portfolio.json profile/README.md profile/assets/profile.svg profile/assets/profile-mobile.svg
           if git diff --cached --quiet; then
             echo "No portfolio changes"
             exit 0

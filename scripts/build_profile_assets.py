@@ -2,6 +2,7 @@
 import base64
 import json
 from html import escape
+from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +11,9 @@ ICONS = json.loads((ROOT / "assets-source/technologies.json").read_text())
 BY_SLUG = {i["slug"]: i for i in ICONS}
 LOGO = base64.b64encode((ASSETS / "logo.png").read_bytes()).decode()
 INK, MUTED, ORANGE, BG = "#f5f3ef", "#bbc1c9", "#f05423", "#181a1e"
+TAGLINE = "Build. Host. Secure. Automate."
+CONTACT_EMAIL = "info@geekpowered.com"
+SECURITY_LINES = ("Network and firewall hardening,", "backup solutions and disaster recovery.")
 CORE = [
     ("Operating systems", "Linux", ("linux",)),
     ("Infrastructure", "Proxmox", ("proxmox",)),
@@ -29,27 +33,50 @@ def icon(i, x, y, size, uniform=False):
     lum = sum(int(color[j:j+2],16)*v for j,v in [(1,.2126),(3,.7152),(5,.0722)])
     plate = "#2d3239" if uniform else ("#e9e7e2" if lum < 135 else "#292d33")
     return (f'<rect x="{x}" y="{y}" width="{size+14}" height="{size+14}" rx="8" fill="{plate}"/>'
-            f'<g transform="translate({x+7} {y+7}) scale({size/i.get("viewBoxSize",24)})"><path fill="{color}" d="{i["path"]}"/></g>')
+            f'<g transform="translate({x+7} {y+7}) scale({size/i.get("viewBoxSize",24)})"><use xlink:href="#icon-{i["slug"]}"/></g>')
 
 
+@lru_cache(maxsize=1)
+def icon_definitions():
+    """One vector path per brand, shared by the banner and core cards."""
+    return "".join(
+        f'<path id="icon-{i["slug"]}" fill="#{i["color"]}" d="{i["path"]}"/>'
+        for i in ICONS
+    )
+
+
+@lru_cache(maxsize=1)
+def technology_tile_definitions():
+    """Each moving tile is authored once, and instanced into both rows."""
+    cardw = 144
+    return "".join(
+        f'<g id="tile-{i["slug"]}"><rect width="{cardw}" height="78" rx="10" fill="#252930" stroke="#3b4048"/>'
+        + icon(i, (cardw-38)/2, 8, 24)
+        + text(cardw/2, 64, i["label"], 12, MUTED, 700, "middle")
+        + "</g>"
+        for i in ICONS
+    )
+
+
+@lru_cache(maxsize=2)
 def header(mobile=False):
     w,h = (480,342) if mobile else (960,402)
     mid=w/2
     logo_w=250 if mobile else 344
     logo_h=logo_w*315/500
-    cardw,step=144,154
+    step=154
     span=step*len(ICONS)
     rows=[]; row_defs=[]
     for row,y in enumerate((31,132) if mobile else (42,148)):
         order=ICONS[row*8:]+ICONS[:row*8]
         cards=[]
         for n,i in enumerate(order):
-            cards.append(f'<g transform="translate({n*step} {y})"><rect width="{cardw}" height="78" rx="10" fill="#252930" stroke="#3b4048"/>{icon(i,(cardw-38)/2,8,24)}{text(cardw/2,64,i["label"],12,MUTED,700,"middle")}</g>')
+            cards.append(f'<use xlink:href="#tile-{i["slug"]}" x="{n*step}" y="{y}"/>')
         row_defs.append(f'<g id="row{row}">{"".join(cards)}</g>')
         rows.append(f'<g transform="translate({-row*77} 0)"><g class="flow"><use xlink:href="#row{row}"/><use xlink:href="#row{row}" x="{span}"/></g></g>')
     # The original logo PNG is transparent. Dim only the moving artwork with
     # overlapping edge and soft elliptical masks, not a panel behind the logo.
-    defs=f'''<linearGradient id="fade"><stop stop-color="#000"/><stop offset=".13" stop-color="#fff"/><stop offset=".87" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+    defs=f'''{icon_definitions()}{technology_tile_definitions()}<linearGradient id="fade"><stop stop-color="#000"/><stop offset=".13" stop-color="#fff"/><stop offset=".87" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
 <radialGradient id="logo-fade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="{logo_w*.88}" gradientTransform="translate({mid} {24+logo_h/2}) scale(1 .85)"><stop stop-color="#121212"/><stop offset=".55" stop-color="#303030"/><stop offset=".82" stop-color="#b0b0b0"/><stop offset="1" stop-color="#fff"/></radialGradient>
 <mask id="logo-soft"><rect width="{w}" height="{h}" fill="url(#logo-fade)"/></mask>
 <mask id="edges"><rect width="{w}" height="{h}" fill="url(#fade)"/></mask>
@@ -58,7 +85,7 @@ def header(mobile=False):
     body=f'<g clip-path="url(#banner-crop)"><g mask="url(#edges)" opacity=".64"><g mask="url(#logo-soft)">{"".join(rows)}</g></g>'
     body+=f'<image x="{mid-logo_w/2}" y="24" width="{logo_w}" height="{logo_h}" xlink:href="data:image/png;base64,{LOGO}"/>'
     ty=244 if mobile else 304
-    body+=text(mid,ty,"Build. Host. Secure. Automate.",23 if mobile else 38,INK,700,"middle")
+    body+=text(mid,ty,TAGLINE,23 if mobile else 38,INK,700,"middle")
     lines=["Custom software, web platforms and hosting.","Security and maintainability at the core."] if mobile else ["Custom software, web platforms, hosting and automation.","Security and maintainability at the core."]
     for n,line in enumerate(lines):
         body+=text(mid,ty+(36 if mobile else 39)+n*(24 if mobile else 27),line,17 if mobile else 22,MUTED,500,"middle")
@@ -69,6 +96,7 @@ def heading(title, w):
     return text(32,48,title,30 if w==480 else 34,INK,700)
 
 
+@lru_cache(maxsize=2)
 def technologies(mobile=False):
     w=480 if mobile else 960
     cols=2
@@ -108,6 +136,7 @@ CAPS=[
 ]
 
 
+@lru_cache(maxsize=2)
 def capabilities(mobile=False):
     w=480 if mobile else 960
     h=424 if mobile else 262
@@ -122,6 +151,7 @@ def capabilities(mobile=False):
     return h,body
 
 
+@lru_cache(maxsize=2)
 def security(mobile=False):
     w=480 if mobile else 960
     h=144 if mobile else 150
@@ -129,18 +159,33 @@ def security(mobile=False):
     body=f'<g transform="translate({sx} {sy}) scale({.82 if mobile else 1.15})"><path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="#24272c" stroke="{ORANGE}" stroke-width="2.8" stroke-linejoin="round"/><path d="m28 51 13 13 27-28" fill="none" stroke="{ORANGE}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'
     x=132 if mobile else 184
     body+=text(x,51,"Security & reliability",28 if mobile else 34,INK,700)
-    lines=["Network and firewall hardening,","backup solutions and disaster recovery."] if mobile else ["Network and firewall hardening, backup solutions and disaster recovery."]
+    lines=SECURITY_LINES if mobile else [" ".join(SECURITY_LINES)]
     for k,line in enumerate(lines):
         body+=text(x,83+k*24,line,17 if mobile else 20,MUTED)
     return h,body
 
 
+@lru_cache(maxsize=2)
 def connect(mobile=False):
     w,h=(480,133) if mobile else (960,125)
     body=text(32,47,"Start a conversation",31 if mobile else 37,ORANGE,700)
     body+=text(32,77,"Have a project or want to collaborate?",19,MUTED)
-    body+=text(32,105,"info@geekpowered.com",19,INK,600)
+    body+=text(32,105,CONTACT_EMAIL,19,INK,600)
     return h,body
+
+
+def profile_description(project_titles):
+    """Use the same description for the SVG title and GitHub image alternative."""
+    capabilities_text = ", ".join(
+        title[:1].lower() + title[1:].replace("&", "and") for title, _, _ in CAPS
+    )
+    return (
+        f"Geek Powered — {TAGLINE} What we build: {capabilities_text}."
+        + " Security and reliability: " + " ".join(SECURITY_LINES).lower()
+        + " Core technologies: " + ", ".join(label for _, label, _ in CORE)
+        + ". Portfolio: " + "; ".join(project_titles)
+        + f". Start a conversation: {CONTACT_EMAIL}."
+    )
 
 
 def compose(portfolio_svg, portfolio_height, project_titles, mobile=False):
@@ -158,7 +203,7 @@ def compose(portfolio_svg, portfolio_height, project_titles, mobile=False):
             out.append(f'<path d="M6 {y+1}H{w-24}" stroke="#30343a"/>')
         out.append(f'<g transform="translate(0 {y})">{body}</g>')
         y+=height
-    title="Geek Powered — Build. Host. Secure. Automate. What we build: software, infrastructure, automation and managed IT support. Security and reliability: network and firewall hardening, backup solutions and disaster recovery. Core technologies: "+", ".join(label for _,label,_ in CORE)+". Portfolio: "+"; ".join(project_titles)+". Start a conversation: info@geekpowered.com."
+    title=profile_description(project_titles)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{w}" height="{total}" viewBox="0 0 {w} {total}" role="img" aria-labelledby="title">
 <title id="title">{escape(title)}</title><defs>{defs}<clipPath id="frame"><rect width="{w}" height="{total}" rx="12"/></clipPath></defs>
 <g clip-path="url(#frame)"><rect width="{w}" height="{total}" fill="{BG}"/>{"".join(out)}<path d="M3 0V{total}" stroke="{ORANGE}" stroke-width="6"/></g>
