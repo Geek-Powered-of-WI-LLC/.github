@@ -1,0 +1,37 @@
+name: Refresh public portfolio card
+
+on:
+  schedule:
+    - cron: '23 13 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: portfolio-card
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - name: Test and sync portfolio
+        run: |
+          python3 -m unittest discover -s tests -v
+          python3 scripts/update_portfolio.py
+      - name: Commit only generated changes
+        run: |
+          git add -- profile/README.md profile/assets/latest-project.svg
+          if git diff --cached --quiet; then
+            echo "No portfolio changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(profile): refresh latest portfolio project"
+          git push origin HEAD
