@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, PRINCIPLES, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
+from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, PRINCIPLES, TYPE, TAGLINE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
 from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
@@ -109,7 +109,9 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn("Engineering principles", root.find("s:title",NS).text)
             self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("capability-")]),4)
             self.assertNotIn("Build with us", svg)
-            self.assertIn("identity-halo", svg)
+            self.assertIn('mask="url(#edges)"',svg)
+            self.assertIn('id="fade"',svg)
+            self.assertNotIn("identity-halo",svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
     def test_compact_composition_and_content(self):
@@ -124,12 +126,12 @@ class PortfolioTests(unittest.TestCase):
                 self.assertTrue(all(line in visible for line in lines))
                 self.assertIn(tools,visible)
             for label,detail in PRINCIPLES:
-                self.assertIn(label,visible)
-                self.assertIn(detail,visible)
+                self.assertIn(label," ".join(visible))
+                self.assertIn(detail," ".join(visible))
             # Size budget for the representative seven-project fixture, scaled
             # to the screenshot reference and narrow mobile content widths.
             scale = (328 if mobile else 520) / int(root.attrib["width"])
-            self.assertLessEqual(int(root.attrib["height"]) * scale, 1050 if mobile else 850)
+            self.assertLessEqual(int(root.attrib["height"]) * scale, 850 if mobile else 680)
             self.assertNotIn("Planned architecture",visible)
             self.assertNotIn("Engineering targets",visible)
         with tempfile.TemporaryDirectory() as path:
@@ -154,6 +156,36 @@ class PortfolioTests(unittest.TestCase):
                     self.assertIn(item,readme)
             self.assertIn(STANDARDS_NOTE,readme)
             self.assertNotIn("SOC 2",readme)
+
+    def test_type_hierarchy_and_project_metadata(self):
+        projects = parse_feed(FIXTURE)
+        for mobile in (False, True):
+            with self.subTest(mobile=mobile):
+                root = ET.fromstring(render(projects,mobile))
+                all_text = root.findall(".//s:text",NS)
+                by_text = {"".join(t.itertext()): t for t in all_text}
+                size = lambda t: int(t.get("font-size"))
+                tagline = by_text[TAGLINE]
+                heading = by_text["What we build"]
+                cap = by_text[FEATURES[0][0]]
+                body = by_text[FEATURES[0][1][0]]
+                tech = by_text[FEATURES[0][2]]
+                self.assertGreater(size(tagline),size(heading))
+                self.assertGreater(size(heading),size(cap))
+                self.assertGreater(size(cap),size(body))
+                self.assertGreater(size(body),size(tech))
+                self.assertEqual(body.get("font-weight"),"400")
+                self.assertEqual(tech.get("font-weight"),"400")
+                track = root.find(".//s:g[@class='track']",NS)
+                for project,slide in zip(projects,track):
+                    lines = slide.findall("s:text",NS)
+                    title = [t.text for t in lines if size(t)==TYPE["project"][int(mobile)]]
+                    self.assertEqual(" ".join(title),project.title)
+                    self.assertGreater(size(lines[0]),size(lines[-1]))
+                    self.assertEqual(lines[-1].get("font-weight"),"400")
+                    self.assertIn(str(project.published.year),lines[-1].text)
+                    self.assertEqual([float(t.get("y")) for t in lines],
+                                     sorted(float(t.get("y")) for t in lines))
 
     def test_svg_references_are_local_and_unique(self):
         for mobile in (False, True):
@@ -217,7 +249,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn("Browse individual projects",new)
             self.assertIn('href="https://geekpowered.com/consultation/">Contact Us',new)
             self.assertIn('href="https://geekpowered.com/">Who We Are',new)
-            self.assertIn('<h3 align="left">',new)
+            self.assertIn('<p align="left"><strong>',new)
             self.assertNotIn("Start a conversation",new)
             self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
