@@ -13,19 +13,53 @@ LOGO = base64.b64encode((ASSETS / "logo.png").read_bytes()).decode()
 INK, MUTED, ORANGE, BG = "#f5f3ef", "#bbc1c9", "#f05423", "#181a1e"
 TAGLINE = "Build. Host. Secure. Automate."
 CONTACT_EMAIL = "info@geekpowered.com"
-SECURITY_LINES = ("Network & firewall hardening", "Backup solutions & disaster recovery")
-INTRO = "Custom software, web platforms, hosting and automation."
+INTRO = "Custom software, AI systems, web platforms and hosting."
 CONTACT_URL = "https://geekpowered.com/consultation/"
 COMPANY_URL = "https://geekpowered.com/"
 PORTFOLIO_URL = "https://geekpowered.com/portfolio/"
-CORE = [
-    ("Operating systems", "Linux", ("linux",)),
-    ("Infrastructure", "Proxmox", ("proxmox",)),
-    ("Web platforms", "WordPress", ("wordpress",)),
-    ("Backend", "PHP", ("php",)),
-    ("Frontend", "JavaScript / Vue", ("javascript", "vuedotjs")),
-    ("Delivery", "GitHub Actions", ("githubactions",)),
-]
+# One content model for both image layouts and the real Markdown text.
+STACK = (
+    ("AI & agent engineering", (
+        ("MCP", "modelcontextprotocol"), ("Agent orchestration", None),
+        ("Model integrations", None), ("OpenClaw", None),
+    )),
+    ("Software engineering", (
+        ("Python", "python"), ("Go", "go"), ("PHP", "php"),
+        ("JavaScript", "javascript"), ("Vue", "vuedotjs"), ("Node.js", "nodedotjs"),
+    )),
+    ("Data & integrations", (
+        ("SQL", None), ("REST APIs", None), ("Data pipelines", None),
+    )),
+    ("Infrastructure", (
+        ("Linux", "linux"), ("Proxmox", "proxmox"), ("Docker", "docker"), ("NGINX", "nginx"),
+    )),
+    ("Platform engineering", (
+        ("GitHub Actions", "githubactions"), ("CI/CD", None), ("Deployment automation", None),
+    )),
+)
+
+SECURITY = (
+    ("Secure by design", ("Security-conscious", "architecture and code.")),
+    ("Access control", ("Identity, authorization", "and least privilege.")),
+    ("Defense in depth", ("Application and", "infrastructure protection.")),
+    ("Supply chain security", ("Dependency oversight", "and controlled changes.")),
+)
+
+RELIABILITY = (
+    ("Verified engineering", ("Regression testing and", "acceptance criteria.")),
+    ("Controlled delivery", ("Reviewed changes and", "validated deployments.")),
+    ("Operational visibility", ("System health and", "diagnostic monitoring.")),
+    ("Recoverability", ("Backup architecture and", "recovery validation.")),
+)
+
+# Distinguish standards being adopted as targets from implemented protocols
+# and planned technical standards. These are not compliance certifications.
+STANDARDS = (
+    ("Engineering targets", ("WCAG 2.2 AA", "OWASP ASVS", "NIST SSDF")),
+    ("Protocols in use", ("OAuth 2.0 / OIDC", "MCP")),
+    ("Planned architecture", ("OpenAPI 3.1", "JSON Schema")),
+)
+STANDARDS_NOTE = "Targets guide project requirements; no certification implied."
 
 
 def text(x, y, content, size=20, color=INK, weight=500, anchor="start"):
@@ -91,54 +125,64 @@ def header(mobile=False):
     body+=f'<image x="{mid-logo_w/2}" y="{logo_y}" width="{logo_w}" height="{logo_h}" xlink:href="data:image/png;base64,{LOGO}"/>'
     ty=371 if mobile else 411
     body+=text(mid,ty,TAGLINE,25 if mobile else 38,INK,700,"middle")
-    lines=["Custom software, web platforms,","hosting and automation."] if mobile else [INTRO]
+    lines=["Custom software, AI systems,","web platforms and hosting."] if mobile else [INTRO]
     for n,line in enumerate(lines):
         body+=text(mid,ty+(27 if mobile else 34)+n*23,line,19 if mobile else 23,MUTED,500,"middle")
     return h,body+"</g>",defs
 
 
 def heading(title, w):
-    return text(32,48,title,30 if w==480 else 34,INK,700)
+    """Consistent editorial typography with the last word in brand orange."""
+    font_size = 30 if w == 480 else 36
+    lead, sep, accent = title.rpartition(" ")
+    return (f'<text x="32" y="49" font-family="Arial,Helvetica,sans-serif" '
+            f'font-size="{font_size}" font-weight="700" letter-spacing="-.45" fill="{INK}">'
+            f'{escape(lead + sep)}<tspan fill="{ORANGE}">{escape(accent)}</tspan></text>')
+
+
+def stack_item(label, slug, x, y, mobile):
+    """A small brand mark where a real one is available, otherwise text."""
+    if slug:
+        mark = BY_SLUG[slug]
+        size = 24
+        # Shared neutral plate, consistent baseline and size across the marks.
+        body = f'<rect x="{x}" y="{y-25}" width="32" height="32" rx="6" fill="#292d33"/>'
+        body += (f'<g transform="translate({x+4} {y-21}) '
+                 f'scale({size/mark.get("viewBoxSize",24)})"><use xlink:href="#icon-{slug}"/></g>')
+        x += 41
+    else:
+        body = ""
+    return body + text(x,y,label,18 if mobile else 19,INK,600)
 
 
 @lru_cache(maxsize=2)
 def technologies(mobile=False):
-    w=480 if mobile else 960
-    cols=2
-    gap=12; margin=32; cw=(w-2*margin-gap*(cols-1))/cols
-    ch=125 if mobile else 96
-    rows=(len(CORE)+cols-1)//cols
-    h=65+rows*(ch+gap)+8
-    body=heading("Core technologies",w)
-    for n,(category,label,slugs) in enumerate(CORE):
-        x=margin+(n%cols)*(cw+gap);y=65+(n//cols)*(ch+gap)
-        body+=f'<g transform="translate({x} {y})"><rect width="{cw}" height="{ch}" rx="7" fill="#23262b" stroke="#3a3e45"/>'
-        # Fixed icon slot for every technology. Pair JS/Vue inside one plate,
-        # preserving both marks without pushing the label out of alignment.
-        pw,ph=(82,58) if mobile else (80,64)
-        ix=(cw-pw)/2 if mobile else 14
-        iy=8 if mobile else (ch-ph)/2
-        body+=f'<rect x="{ix}" y="{iy}" width="{pw}" height="{ph}" rx="8" fill="#2d3239"/>'
-        size=46 if mobile else 50
-        if len(slugs)==2:
-            size=32 if mobile else 33
-        for k,slug in enumerate(slugs):
-            dx=ix+(pw-size)/2 if len(slugs)==1 else ix+(pw-2*size-6)/2+k*(size+6)
-            dy=iy+(ph-size)/2
-            body+=f'<g transform="translate({dx} {dy}) scale({size/BY_SLUG[slug].get("viewBoxSize",24)})"><use xlink:href="#icon-{slug}"/></g>'
-        if mobile:
-            body+=text(cw/2,89,label,20,INK,700,"middle")+text(cw/2,110,category,16,MUTED,500,"middle")
-        else:
-            tx=ix+pw+16
-            body+=text(tx,43,label,25,INK,700)+text(tx,67,category,18,MUTED)
-        body+="</g>"
-    return h,body
+    w = 480 if mobile else 960
+    body = heading("Engineering stack",w)
+    y = 72
+    item_x = 32 if mobile else 320
+    for i,(discipline,items) in enumerate(STACK):
+        cols = 2 if mobile or discipline == "Platform engineering" else 3
+        item_width = (w-32-item_x)/cols
+        rows = (len(items)+cols-1)//cols
+        body += f'<g id="stack-{i}">'
+        body += text(32,y+22,discipline,23 if mobile else 24,INK,700)
+        item_y = y+58 if mobile else y+23
+        for j,(label,slug) in enumerate(items):
+            x = item_x + (j%cols)*item_width
+            body += stack_item(label,slug,x,item_y+(j//cols)*39,mobile)
+        body += "</g>"
+        y = item_y+(rows-1)*39+27
+        if i < len(STACK)-1:
+            body += f'<path d="M32 {y}H{w-32}" stroke="#30343a"/>'
+            y += 13
+    return y+4,body
 
 
 CAPS=[
  ("Software & web",["Custom applications, websites,", "APIs and integrations."],'<path d="m9 8-6 8 6 8m14-16 6 8-6 8m-5-21-4 26"/>'),
  ("Infrastructure & hosting",["Managed hosting, servers,", "networks and cloud services."],'<rect x="3" y="4" width="26" height="10" rx="2"/><rect x="3" y="18" width="26" height="10" rx="2"/><path d="M8 9h1m-1 14h1m6-14h9m-9 14h9"/>'),
- ("Automation",["Connected workflows and", "repeatable software delivery."],'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="21" y="21" width="8" height="8" rx="2"/><path d="M11 7h9a5 5 0 0 1 5 5v9M21 25h-9a5 5 0 0 1-5-5v-9"/>'),
+ ("AI & automation",["AI-powered integrations and", "connected workflows."],'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="21" y="21" width="8" height="8" rx="2"/><path d="M11 7h9a5 5 0 0 1 5 5v9M21 25h-9a5 5 0 0 1-5-5v-9"/>'),
  ("Managed IT & support",["Troubleshooting, maintenance", "and hands-on technical support."],'<path d="M4 17v-3a12 12 0 0 1 24 0v3M4 17h5v9H7a3 3 0 0 1-3-3zm24 0h-5v9h2a3 3 0 0 0 3-3zm-5 9c0 4-4 4-7 4"/>'),
 ]
 
@@ -158,34 +202,72 @@ def capabilities(mobile=False):
     return h,body
 
 
-@lru_cache(maxsize=2)
-def security(mobile=False):
-    w=480 if mobile else 960
-    h=246 if mobile else 185
-    # A single layered shield, with prevention and recovery as the two
-    # distinct service areas. Avoid badges suggesting a certification.
-    body=heading("Security & reliability",w)
-    sx,sy=(34,91) if mobile else (34,70)
-    shield_scale=1.08 if mobile else 1.02
-    body+=f'''<defs><linearGradient id="shield-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#30343a"/><stop offset="1" stop-color="#1b1e23"/></linearGradient></defs>
-<g transform="translate({sx} {sy}) scale({shield_scale})">
-<path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="url(#shield-fill)" stroke="{ORANGE}" stroke-width="2.2" stroke-linejoin="round"/>
-<path d="M48 11 82 24v22c0 21-12 35-34 47C26 81 14 67 14 46V24Z" fill="none" stroke="#5b433b" stroke-width="1.4" stroke-linejoin="round"/>
+def assurance(title, pillars, mobile=False):
+    """Render four engineering principles in an open two-column composition."""
+    w = 480 if mobile else 960
+    body = heading(title,w)
+    if title == "Security":
+        body += f'''<g transform="translate({w-85} 15) scale(.48)">
+<path d="M48 2 91 18v28c0 27-17 44-43 57C22 90 5 73 5 46V18Z" fill="#24272c" stroke="{ORANGE}" stroke-width="3.2" stroke-linejoin="round"/>
+<path d="M48 11 82 24v22c0 21-12 35-34 47C26 81 14 67 14 46V24Z" fill="none" stroke="#5b433b" stroke-width="1.6" stroke-linejoin="round"/>
 <path d="m28 51 13 13 27-28" fill="none" stroke="{ORANGE}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
 </g>'''
-    services=(
-        ("Protect", ("Network & firewall", "hardening")),
-        ("Recover", ("Backup solutions &", "disaster recovery")),
-    )
-    for i,(label,lines) in enumerate(services):
-        x=(160 if mobile else 166+i*378)
-        y=(85+i*79 if mobile else 91)
-        body+=text(x,y,label,24 if mobile else 26,INK,700)
+    else:
+        body += (f'<g transform="translate({w-85} 19)" fill="none" stroke="{ORANGE}" stroke-linecap="round" stroke-linejoin="round">'
+                 '<path d="M0 25h11l7-17 11 35 8-18h15" stroke-width="2.8"/></g>')
+    gap = 18 if mobile else 40
+    cw = (w-64-gap)/2
+    row_h = 106 if mobile else 102
+    x0, y0 = 32, 77
+    for i,(label,lines) in enumerate(pillars):
+        x=x0+(i%2)*(cw+gap)
+        y=y0+(i//2)*row_h
+        body += text(x,y+22,label,19 if mobile else 24,INK,700)
         for k,line in enumerate(lines):
-            body+=text(x,y+27+k*24,line,20 if mobile else 22,MUTED)
-    if not mobile:
-        body+='<path d="M516 76v79" stroke="#353a41"/>'
-    return h,body
+            body += text(x,y+49+k*23,line,18 if mobile else 21,MUTED)
+    body += f'<path d="M{w/2} {y0}V{y0+row_h*2-14}" stroke="#30343a"/>'
+    body += f'<path d="M32 {y0+row_h-6}H{w-32}" stroke="#30343a"/>'
+    return y0+2*row_h+2,body
+
+
+@lru_cache(maxsize=2)
+def security(mobile=False):
+    return assurance("Security",SECURITY,mobile)
+
+
+@lru_cache(maxsize=2)
+def reliability(mobile=False):
+    return assurance("Reliability",RELIABILITY,mobile)
+
+
+@lru_cache(maxsize=2)
+def standards(mobile=False):
+    w = 480 if mobile else 960
+    body = heading("Standards & interoperability",w)
+    y = 78
+    if mobile:
+        for i,(label,items) in enumerate(STANDARDS):
+            body += text(32,y+20,label,22,INK,700)
+            # Each group uses a single readable line or two rows, no badges.
+            for k,item in enumerate(items):
+                body += text(32,y+49+k*25,item,20,MUTED)
+            y += 62+(len(items)-1)*25
+            if i < len(STANDARDS)-1:
+                body += f'<path d="M32 {y}H{w-32}" stroke="#30343a"/>'
+                y += 15
+        body += text(32,y+18,"Targets guide project requirements;",18,MUTED)
+        body += text(32,y+41,"no certification implied.",18,MUTED)
+        return y+57,body
+    gap=26;cw=(w-64-2*gap)/3
+    for i,(label,items) in enumerate(STANDARDS):
+        x=32+i*(cw+gap)
+        body += text(x,y+20,label,23,INK,700)
+        for k,item in enumerate(items):
+            body += text(x,y+50+k*27,item,21,MUTED)
+        if i:
+            body += f'<path d="M{x-gap/2} {y}v112" stroke="#30343a"/>'
+    body += text(32,y+146,STANDARDS_NOTE,18,MUTED)
+    return y+167,body
 
 
 def profile_description(project_titles):
@@ -195,11 +277,16 @@ def profile_description(project_titles):
     )
     return (
         f"Geek Powered — {TAGLINE} What we build: {capabilities_text}."
-        + " Security and reliability services: " + "; ".join(SECURITY_LINES).lower() + "."
-        + " Core technologies: " + ", ".join(label for _, label, _ in CORE)
-        + ". Portfolio: " + "; ".join(project_titles)
+        + " Engineering stack: " + "; ".join(
+            f"{name}: {', '.join(label for label, _ in items)}" for name,items in STACK
+        ) + ". Security: " + ", ".join(label for label,_ in SECURITY)
+        + ". Reliability: " + ", ".join(label for label,_ in RELIABILITY)
+        + ". Standards & interoperability: "
+        + "; ".join(f"{label}: {', '.join(items)}" for label,items in STANDARDS)
+        + f". {STANDARDS_NOTE} Portfolio: " + "; ".join(project_titles)
         + f". Contact Geek Powered: {CONTACT_EMAIL}."
     )
+
 
 
 def compose(portfolio_svg, portfolio_height, project_titles, mobile=False):
@@ -208,7 +295,9 @@ def compose(portfolio_svg, portfolio_height, project_titles, mobile=False):
     ch,caps=capabilities(mobile)
     th,tech=technologies(mobile)
     sh,secure=security(mobile)
-    sections=[(hh,head),(ch,caps),(th,tech),(sh,secure),(portfolio_height,portfolio_svg)]
+    rh,reliable=reliability(mobile)
+    sth,standard=standards(mobile)
+    sections=[(hh,head),(ch,caps),(th,tech),(sh,secure),(rh,reliable),(sth,standard),(portfolio_height,portfolio_svg)]
     total=sum(h for h,_ in sections)
     out=[]; y=0
     for i,(height,body) in enumerate(sections):

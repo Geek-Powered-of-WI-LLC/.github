@@ -2,9 +2,9 @@
 import textwrap
 
 if __package__:
-    from .build_profile_assets import compose, ORANGE, MUTED, text
+    from .build_profile_assets import compose, ORANGE, MUTED, text, heading
 else:
-    from build_profile_assets import compose, ORANGE, MUTED, text
+    from build_profile_assets import compose, ORANGE, MUTED, text, heading
 
 
 def render(projects, mobile: bool = False) -> str:
@@ -74,7 +74,7 @@ def render(projects, mobile: bool = False) -> str:
     if count > 1:
         body += f'<g transform="translate({-count*w} 0)">{slides[0]}</g>'
     portfolio = f"""<defs><clipPath id="portfolio-clip"><rect x="32" y="{panel_y}" width="{w-64}" height="{panel_h}" rx="8"/></clipPath><style>{css}</style></defs>
-{text(32,48,"Portfolio",30 if mobile else 34,weight=700)}
+{heading("Portfolio",w)}
 <g id="portfolio-status"><rect x="{barx}" y="43" width="{barw}" height="4" rx="2" fill="#393e45"/>
 <g class="motion-label">{text(barx,32,"Auto-rotating" if count>1 else "Featured project",16 if mobile else 17,MUTED)}</g>
 <g class="static-label" display="none">{text(barx,32,"Project showcase",16 if mobile else 17,MUTED)}</g>

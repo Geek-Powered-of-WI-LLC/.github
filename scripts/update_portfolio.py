@@ -16,10 +16,10 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
+    from .build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
     from .portfolio_svg import render
 else:
-    from build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, CORE, SECURITY_LINES, INTRO, TAGLINE
+    from build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, CAPS, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
     from portfolio_svg import render
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,12 +161,23 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     alt = escape(profile_description([p.title for p in projects]), quote=True)
     links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
     capabilities = "\n".join(f"<li><strong>{escape(title)}</strong> — {escape(' '.join(lines))}</li>" for title, lines, _ in CAPS)
-    technologies = "; ".join(f"{label} ({category.lower()})" for category, label, _ in CORE)
+    technologies = "\n".join(
+        f"<li><strong>{escape(name)}</strong> — {escape(', '.join(label for label,_ in items))}</li>"
+        for name,items in STACK
+    )
+    def principle_list(pillars):
+        return "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(' '.join(lines))}</li>"
+                         for label,lines in pillars)
+    standards = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(', '.join(items))}</li>"
+                          for label,items in STANDARDS)
     profile_text = ('<details>\n<summary>Read the profile as text</summary>\n'
                     f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}</p>\n'
                     f'<p><strong>What we build</strong></p>\n<ul>\n{capabilities}\n</ul>\n'
-                    f'<p><strong>Core technologies:</strong> {escape(technologies)}.</p>\n'
-                    f'<p><strong>Security and reliability services:</strong> {escape("; ".join(SECURITY_LINES))}.</p>\n</details>\n\n')
+                    f'<p><strong>Engineering stack</strong></p>\n<ul>\n{technologies}\n</ul>\n'
+                    f'<p><strong>Security</strong></p>\n<ul>\n{principle_list(SECURITY)}\n</ul>\n'
+                    f'<p><strong>Reliability</strong></p>\n<ul>\n{principle_list(RELIABILITY)}\n</ul>\n'
+                    f'<p><strong>Standards &amp; interoperability</strong></p>\n<ul>\n{standards}\n</ul>\n'
+                    f'<p>{escape(STANDARDS_NOTE)}</p>\n</details>\n\n')
     link = ('<picture>\n'
             '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
             f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'

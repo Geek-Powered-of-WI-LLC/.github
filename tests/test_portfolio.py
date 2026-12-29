@@ -5,7 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import CORE, ICONS
+from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, ICONS
 from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
@@ -104,15 +104,54 @@ class PortfolioTests(unittest.TestCase):
             span = 154 * len(ICONS)
             self.assertIn(f"from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}", svg)
             self.assertIn(f'M3 0V{root.attrib["height"]}', svg)
-            self.assertEqual(len(CORE), 6)
+            self.assertEqual(len(STACK), 5)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
-            self.assertIn("Core technologies", svg)
+            self.assertIn("Engineering stack", root.find("s:title",NS).text)
+            self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("stack-")]),5)
             self.assertNotIn("Build with us", svg)
             self.assertIn("identity-halo", svg)
-            self.assertIn("Protect", svg)
-            self.assertIn("Recover", svg)
-            self.assertIn("Security &amp; reliability", svg)
+            self.assertIn("Secure by design", svg)
+            self.assertIn("Recoverability", svg)
+            self.assertIn("Standards &amp; interoperability", svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
+
+    def test_engineering_content_and_claims_are_consistent(self):
+        projects = parse_feed(FIXTURE)
+        self.assertEqual([group for group,_ in STACK],
+                         ["AI & agent engineering", "Software engineering", "Data & integrations",
+                          "Infrastructure", "Platform engineering"])
+        self.assertFalse(any(slug == "wordpress" for _,items in STACK for _,slug in items))
+        for mobile in (False, True):
+            root = ET.fromstring(render(projects,mobile))
+            visible = ["".join(t.itertext()) for t in root.findall(".//s:text",NS)]
+            headings = ["What we build","Engineering stack","Security","Reliability",
+                        "Standards & interoperability","Portfolio"]
+            self.assertEqual([s for s in visible if s in headings],headings)
+            for title,items in STACK:
+                self.assertIn(title,visible)
+                for label,_ in items:
+                    self.assertIn(label,visible)
+            for title,desc in SECURITY + RELIABILITY:
+                self.assertIn(title,visible)
+                for line in desc:
+                    self.assertIn(line,visible)
+            for group,items in STANDARDS:
+                self.assertIn(group,visible)
+                for item in items:
+                    self.assertIn(item,visible)
+            self.assertTrue(any("no certification implied" in line for line in visible))
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root/"profile/assets").mkdir(parents=True)
+            (root/"profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            update(projects,root)
+            readme=(root/"profile/README.md").read_text()
+            for group,items in STANDARDS:
+                self.assertIn(group,readme)
+                for item in items:
+                    self.assertIn(item,readme)
+            self.assertIn("no certification implied",readme)
+            self.assertNotIn("SOC 2",readme)
 
     def test_svg_references_are_local_and_unique(self):
         for mobile in (False, True):
