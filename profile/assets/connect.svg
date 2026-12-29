@@ -1,8 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="92" viewBox="0 0 960 92" role="img" aria-label="Start a conversation — collaborate with Geek Powered">
-  <rect x="1" y="1" width="958" height="90" rx="12" fill="#202328" stroke="#45484d"/>
-  <rect x="1" y="1" width="6" height="90" rx="3" fill="#f05423"/>
-  <g fill="none" stroke="#ff895f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="25" y="28" width="43" height="31" rx="4"/><path d="M27 31l19.5 15L66 31"/></g>
-  <text x="84" y="43" fill="#f5f5f5" font-family="Arial,sans-serif" font-size="22" font-weight="700">Start a conversation</text>
-  <text x="84" y="66" fill="#d0d0d0" font-family="Arial,sans-serif" font-size="16">Collaborate with Geek Powered</text>
-  <path d="M877 46h48m-13-13 13 13-13 13" stroke="#ff895f" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="76" viewBox="0 0 960 76" role="img" aria-labelledby="title"><title id="title">Start a conversation — email Geek Powered</title>
+<rect x="1" y="1" width="958" height="74" rx="10" fill="#202328" stroke="#45484d"/><path d="M2 20 Q2 2 20 2 H73" fill="none" stroke="#f05423" stroke-width="3"/>
+<g fill="none" stroke="#ff895f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="25" y="26" width="34" height="24" rx="4"/><path d="M26 29l16 12 16-12"/></g>
+<text x="76" y="46" font-family="Arial,sans-serif" font-size="23" font-weight="700" fill="#f5f5f5">Start a conversation</text>
+<path d="M890 38h35m-10-10 10 10-10 10" stroke="#ff895f" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
 </svg>

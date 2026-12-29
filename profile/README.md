@@ -1,43 +1,44 @@
-<p align="center">
-  <a href="https://geekpowered.com/"><img src="assets/header.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate."></a>
+<p align="left">
+  <a href="https://geekpowered.com/"><picture>
+    <source media="(max-width: 600px)" srcset="assets/header-mobile.svg">
+    <img src="assets/header.svg" width="100%" alt="Geek Powered — Build. Host. Secure. Automate.">
+  </picture></a>
 </p>
 
-<p align="center">
-  <img src="assets/badge-linux.svg" alt="Linux">
-  <img src="assets/badge-php.svg" alt="PHP">
-  <img src="assets/badge-wordpress.svg" alt="WordPress">
-  <img src="assets/badge-javascript.svg" alt="JavaScript">
-  <img src="assets/badge-nodejs.svg" alt="Node.js">
-  <img src="assets/badge-python.svg" alt="Python">
-</p>
-
-We build and operate technology for businesses and communities. Our engineering work spans custom software, web platforms, hosting infrastructure, and automation — with an emphasis on security, maintainability, and practical results.
-
-[Explore Geek Powered](https://geekpowered.com/) · [Get in touch](mailto:info@geekpowered.com)
+We build and operate technology for businesses and communities — custom software, web platforms, hosting infrastructure, and automation, with security and maintainability at the core.
 
 ## What we build
 
-<p align="center">
-  <img src="assets/capability-software.svg" width="360" alt="Software and web: custom applications, web platforms, APIs and integrations.">
-  <img src="assets/capability-infrastructure.svg" width="360" alt="Infrastructure and hosting: managed systems, hosting, networks and dependable environments.">
-  <img src="assets/capability-automation.svg" width="360" alt="Automation: connect systems, simplify workflows and streamline delivery.">
-  <img src="assets/capability-security.svg" width="360" alt="Security and reliability: hardening, backups and operational resilience built for the long term.">
-</p>
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/capabilities-mobile.svg">
+  <img src="assets/capabilities.svg" width="100%" alt="Software and web: custom applications, web platforms, APIs and integrations. Infrastructure and hosting: managed systems, hosting and networks. Automation: connect systems and streamline delivery. Security and reliability: hardening, backups and operational resilience.">
+</picture>
 
-## Latest portfolio project
+### Technologies
+
+<picture>
+  <source media="(max-width: 600px)" srcset="assets/technologies-mobile.svg">
+  <img src="assets/technologies.svg" width="100%" alt="Linux, PHP, WordPress, JavaScript, Node.js, Python">
+</picture>
+
+## Latest project
 
 <!-- PORTFOLIO:START -->
-<p align="center"><a href="https://geekpowered.com/geek-powered-photo-booth-available-for-rent/"><img src="assets/latest-project.svg" width="100%" alt="Geek Powered Photo Booth — Available for Rent"></a></p>
+<a href="https://geekpowered.com/geek-powered-photo-booth-available-for-rent/"><picture>
+  <source media="(max-width: 600px)" srcset="assets/latest-project-mobile.svg">
+  <img src="assets/latest-project.svg" width="100%" alt="Geek Powered Photo Booth — Available for Rent: A custom photo booth system connects on-site capture with a branded WordPress photo retrieval experience and optional print fulfillment.">
+</picture></a>
 <!-- PORTFOLIO:END -->
 
-[Explore the project portfolio](https://geekpowered.com/category/portfolio-projects/)
+[View all projects](https://geekpowered.com/category/portfolio-projects/)
 
 ## Build with us
 
-We believe good engineering makes complex systems easier to operate, extend, and maintain.
+Developers, engineers, and technical partners: let’s build practical, maintainable technology together. Reach out about collaboration, integrations, or potential projects.
 
-If you are a developer interested in collaborating, contributing, or discussing an integration, bring a problem, an idea, or a project worth building.
+<a href="mailto:info@geekpowered.com"><picture>
+  <source media="(max-width: 600px)" srcset="assets/connect-mobile.svg">
+  <img src="assets/connect.svg" width="100%" alt="Start a conversation — email Geek Powered">
+</picture></a>
 
-<p align="center">
-  <a href="mailto:info@geekpowered.com"><img src="assets/connect.svg" width="100%" alt="Start a conversation — collaborate with Geek Powered"></a>
-</p>
+[Company website](https://geekpowered.com/)

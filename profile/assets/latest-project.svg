@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="184" viewBox="0 0 640 184" role="img" aria-labelledby="title">
-  <title id="title">Geek Powered Photo Booth — Available for Rent — July 9, 2026</title>
-  <rect x="1" y="1" width="638" height="182" rx="12" fill="#202328" stroke="#45484d"/>
-  <rect x="1" y="1" width="5" height="182" rx="2.5" fill="#f05423"/>
-  <text x="30" y="35" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.3" fill="#d0d0d0">PROJECT PORTFOLIO</text>
-  <text x="30" y="77" font-family="monospace" font-size="23" font-weight="700" fill="#f5f5f5">Geek Powered Photo Booth — Available</text>
-  <text x="30" y="106" font-family="monospace" font-size="23" font-weight="700" fill="#f5f5f5">for Rent</text>
-  <text x="30" y="156" font-family="Arial, sans-serif" font-size="15" fill="#d0d0d0">July 9, 2026</text>
-  <text x="610" y="156" text-anchor="end" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#ff895f">Read case study →</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="175" viewBox="0 0 960 175" role="img" aria-labelledby="title">
+  <title id="title">Geek Powered Photo Booth — Available for Rent — A custom photo booth system connects on-site capture with a branded WordPress photo retrieval experience and optional print fulfillment. — July 9, 2026</title>
+  <rect x="1" y="1" width="958" height="173" rx="10" fill="#202328" stroke="#45484d"/>
+  <path d="M2 20Q2 2 20 2H73" stroke="#f05423" stroke-width="3" fill="none"/>
+  <text x="24" y="27" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#c8cbd1">July 9, 2026</text>
+  <text x="24" y="57" font-family="Arial,sans-serif" font-weight="700" font-size="25" fill="#f5f5f5">Geek Powered Photo Booth — Available for Rent</text>
+  <text x="24" y="88" font-family="Arial,sans-serif" font-size="18" fill="#c8cbd1">A custom photo booth system connects on-site capture with a branded WordPress photo retrieval</text>
+  <text x="24" y="111" font-family="Arial,sans-serif" font-size="18" fill="#c8cbd1">experience and optional print fulfillment.</text>
+  <path d="M24 129H936" stroke="#45484d"/>
+  <text x="936" y="155" text-anchor="end" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ff895f">Read project →</text>
 </svg>

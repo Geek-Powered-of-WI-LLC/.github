@@ -4,7 +4,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.update_portfolio import Project, parse_feed, render, trusted_url, update
+from scripts.update_portfolio import Project, extract_excerpt, parse_feed, render, trusted_url, update
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
 
@@ -14,6 +14,20 @@ class PortfolioTests(unittest.TestCase):
         project = parse_feed(FIXTURE)
         self.assertEqual(project.title, "Geek Powered Photo Booth — Available for Rent")
         self.assertEqual(project.published.day, 9)
+        self.assertIn("WordPress", project.description)
+
+    def test_extract_excerpt_is_plain_and_bounded(self):
+        raw = '<p>PHP &amp; JavaScript.</p><script>bad()</script><style>bad</style><p>Read More</p>'
+        self.assertEqual(extract_excerpt(raw), "PHP & JavaScript.")
+        self.assertEqual(extract_excerpt(""), "")
+        self.assertLessEqual(len(extract_excerpt("long paragraph " * 100)), 260)
+
+    def test_mobile_variant_and_missing_excerpt(self):
+        project = Project("Example & test", "https://geekpowered.com/example/",
+                          datetime.now(timezone.utc))
+        mobile = ET.fromstring(render(project, mobile=True))
+        self.assertEqual(mobile.attrib["width"], "480")
+        self.assertIn("Example &amp; test", render(project, mobile=True))
 
     def test_bad_input_fails(self):
         for raw in (b"<html>error</html>", b"<!DOCTYPE rss><rss/>",
@@ -50,6 +64,11 @@ class PortfolioTests(unittest.TestCase):
             self.assertTrue(update(project, root))
             new = readme.read_text()
             self.assertIn(project.url, new)
+            self.assertIn("assets/latest-project-mobile.svg", new)
+            self.assertIn(project.description, new)
+            mobile = root / "profile/assets/latest-project-mobile.svg"
+            self.assertTrue(mobile.exists())
+            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], "480")
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
             self.assertFalse(update(project, root))

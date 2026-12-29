@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from html import escape
+from html.parser import HTMLParser
 from pathlib import Path
 import re
 import textwrap
@@ -39,6 +40,42 @@ class Project:
     title: str
     url: str
     published: datetime
+    description: str = ""
+
+
+class ExcerptParser(HTMLParser):
+    """Extract visible text from an RSS excerpt, without executing its HTML."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.hidden = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style"}:
+            self.hidden += 1
+        elif tag in {"p", "br", "li", "div"}:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"}:
+            self.hidden = max(0, self.hidden - 1)
+        elif tag in {"p", "li", "div"}:
+            self.parts.append(" ")
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def extract_excerpt(raw: str) -> str:
+    parser = ExcerptParser()
+    parser.feed(raw)
+    parser.close()
+    text = " ".join("".join(parser.parts).split())
+    text = re.sub(r"\s*The post .+? appeared first on .+?\.?$", "", text)
+    text = re.sub(r"\s*(?:\[&hellip;\]|\[\.\.\.\]|\[…\]|Read More|Continue reading)\s*$", "", text, flags=re.I)
+    return textwrap.shorten(text, width=260, placeholder="…") if text else ""
 
 
 def parse_feed(raw: bytes) -> Project:
@@ -60,7 +97,7 @@ def parse_feed(raw: bytes) -> Project:
         date = parsedate_to_datetime(item.findtext("pubDate") or "")
         if not title or len(title) > 240 or not trusted_url(url) or date.tzinfo is None:
             raise ValueError("Invalid portfolio item; leaving the current card unchanged")
-        projects.append(Project(title, url, date))
+        projects.append(Project(title, url, date, extract_excerpt(item.findtext("description") or "")))
     if not projects:
         raise ValueError("The portfolio feed has no published projects")
     return max(projects, key=lambda item: (item.published, item.url))
@@ -74,42 +111,60 @@ def fetch() -> bytes:
     return raw
 
 
-def render(project: Project) -> str:
-    # A bounded, monospace title keeps the card readable even with longer posts.
-    lines = textwrap.wrap(project.title, width=38, max_lines=4, placeholder="…")
-    title = "\n".join(
-        f'  <text x="30" y="{77 + i*29}" font-family="monospace" font-size="23" font-weight="700" fill="#f5f5f5">{escape(line)}</text>'
-        for i, line in enumerate(lines)
-    )
-    published = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
-    height = 126 + len(lines)*29
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="640" height="{height}" viewBox="0 0 640 {height}" role="img" aria-labelledby="title">
-  <title id="title">{escape(project.title)} — {published}</title>
-  <rect x="1" y="1" width="638" height="{height-2}" rx="12" fill="#202328" stroke="#45484d"/>
-  <rect x="1" y="1" width="5" height="{height-2}" rx="2.5" fill="#f05423"/>
-  <text x="30" y="35" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.3" fill="#d0d0d0">PROJECT PORTFOLIO</text>
-{title}
-  <text x="30" y="{height-28}" font-family="Arial, sans-serif" font-size="15" fill="#d0d0d0">{published}</text>
-  <text x="610" y="{height-28}" text-anchor="end" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#ff895f">Read case study →</text>
+def render(project: Project, mobile: bool = False) -> str:
+    width = 480 if mobile else 960
+    title_size = 23 if mobile else 25
+    title_lines = textwrap.wrap(project.title, width=30 if mobile else 64,
+                                max_lines=3 if mobile else 2, placeholder="…")
+    summary_lines = textwrap.wrap(project.description, width=45 if mobile else 100,
+                                  max_lines=4 if mobile else 2, placeholder="…")
+    pub = f"{project.published.strftime('%B')} {project.published.day}, {project.published.year}"
+    y = 57
+    lines = []
+    for line in title_lines:
+        lines.append(f'<text x="24" y="{y}" font-family="Arial,sans-serif" font-weight="700" font-size="{title_size}" fill="#f5f5f5">{escape(line)}</text>')
+        y += 29
+    if summary_lines:
+        y += 2
+        for line in summary_lines:
+            lines.append(f'<text x="24" y="{y}" font-family="Arial,sans-serif" font-size="18" fill="#c8cbd1">{escape(line)}</text>')
+            y += 23
+    height = y + 41
+    content = "\n  ".join(lines)
+    label = f"{project.title} — {project.description} — {pub}" if project.description else f"{project.title} — {pub}"
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">
+  <title id="title">{escape(label)}</title>
+  <rect x="1" y="1" width="{width-2}" height="{height-2}" rx="10" fill="#202328" stroke="#45484d"/>
+  <path d="M2 20Q2 2 20 2H73" stroke="#f05423" stroke-width="3" fill="none"/>
+  <text x="24" y="27" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#c8cbd1">{pub}</text>
+  {content}
+  <path d="M24 {height-46}H{width-24}" stroke="#45484d"/>
+  <text x="{width-24}" y="{height-20}" text-anchor="end" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#ff895f">Read project →</text>
 </svg>
-'''
+"""
 
 
 def update(project: Project, root: Path = ROOT) -> bool:
     readme = root / "profile/README.md"
     card = root / "profile/assets/latest-project.svg"
+    mobile_card = root / "profile/assets/latest-project-mobile.svg"
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
-    link = (f'<p align="center"><a href="{escape(project.url, quote=True)}">'
-            f'<img src="assets/latest-project.svg" width="100%" alt="{escape(project.title, quote=True)}">'
-            '</a></p>')
+    alt = escape(project.title + (": " + project.description if project.description else ""), quote=True)
+    link = (f'<a href="{escape(project.url, quote=True)}"><picture>\n'
+            '  <source media="(max-width: 600px)" srcset="assets/latest-project-mobile.svg">\n'
+            f'  <img src="assets/latest-project.svg" width="100%" alt="{alt}">\n'
+            '</picture></a>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    svg = render(project)
-    ET.fromstring(svg)  # validate before touching either generated file
-    changed = new != old or not card.exists() or card.read_text(encoding="utf-8") != svg
+    svg, mobile_svg = render(project), render(project, mobile=True)
+    ET.fromstring(svg)
+    ET.fromstring(mobile_svg)
+    changed = (new != old or not card.exists() or card.read_text(encoding="utf-8") != svg
+               or not mobile_card.exists() or mobile_card.read_text(encoding="utf-8") != mobile_svg)
     if changed:
         card.write_text(svg, encoding="utf-8")
+        mobile_card.write_text(mobile_svg, encoding="utf-8")
         readme.write_text(new, encoding="utf-8")
     return changed
 
