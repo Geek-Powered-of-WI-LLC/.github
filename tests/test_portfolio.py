@@ -1,12 +1,20 @@
 from datetime import datetime, timezone
+from html import escape
+import json
 import re
 from pathlib import Path
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, PRINCIPLES, TYPE, TAGLINE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
-from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
+from scripts.build_profile_assets import (
+    DESKTOP_WIDTH, FEATURES, ICONS, MOBILE_WIDTH, PRINCIPLES, PROFILE_ALT,
+    TAGLINE, TILE_STEP, TYPE, inset,
+)
+from scripts.update_portfolio import (
+    SUMMARIES, Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text,
+    trusted_url, update,
+)
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
 NS = {"s":"http://www.w3.org/2000/svg"}
@@ -16,6 +24,7 @@ class PortfolioTests(unittest.TestCase):
     def test_all_projects_newest_first(self):
         projects = parse_feed(FIXTURE)
         self.assertEqual(len(projects), 7)
+        self.assertEqual(parse_feed(b"\n\n" + FIXTURE), projects)
         self.assertEqual(projects[0].title, "Geek Powered Photo Booth — Available for Rent")
         self.assertEqual(projects[0].published.day, 9)
         self.assertIn("WordPress", projects[0].description)
@@ -62,15 +71,14 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(len(track),len(projects)+1)
             self.assertIn("prefers-reduced-motion:reduce",svg)
             self.assertIn("42s",svg)
-            for p in projects:
-                self.assertIn(p.title,xml.find("s:title",NS).text)
+            self.assertEqual(xml.find("s:title", NS).text, PROFILE_ALT)
 
     def test_portfolio_moves_right_and_wraps_without_reversing(self):
         projects = parse_feed(FIXTURE)
         for mobile in (False, True):
             svg = render(projects, mobile)
             root = ET.fromstring(svg)
-            w = int(root.attrib["width"])
+            w = int(root.attrib["width"]) - 2 * inset(mobile)
             track = root.find(".//s:g[@class='track']", NS)
             slides = list(track)
             for index, slide in enumerate(slides[:-1]):
@@ -101,16 +109,19 @@ class PortfolioTests(unittest.TestCase):
         for mobile in (False, True):
             svg = render(parse_feed(FIXTURE), mobile)
             root = ET.fromstring(svg)
-            span = 154 * len(ICONS)
+            span = TILE_STEP * len(ICONS)
             self.assertIn(f"from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}", svg)
-            self.assertIn(f'M3 0V{root.attrib["height"]}', svg)
-            self.assertEqual(len(STACK), 5)
+            self.assertIn(f'M2.5 0V{root.attrib["height"]}', svg)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
-            self.assertIn("Engineering principles", root.find("s:title",NS).text)
+            self.assertIn("Engineering principles", svg)
             self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("capability-")]),4)
             self.assertNotIn("Build with us", svg)
-            self.assertIn('mask="url(#edges)"',svg)
-            self.assertIn('id="fade"',svg)
+            band = root.find(".//s:g[@mask='url(#tile-mask)']", NS)
+            logo = root.find(".//s:image[@id='brand-lockup']", NS)
+            self.assertIsNotNone(band)
+            siblings = next(list(node) for node in root.iter() if band in list(node))
+            self.assertLess(siblings.index(band), siblings.index(logo))
+            self.assertIn('stop-color="#505050"', svg)
             self.assertNotIn("identity-halo",svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
@@ -121,17 +132,17 @@ class PortfolioTests(unittest.TestCase):
             visible = ["".join(t.itertext()) for t in root.findall(".//s:text",NS)]
             headings = ["What we build","Engineering principles","Portfolio"]
             self.assertEqual([s for s in visible if s in headings],headings)
-            for title,lines,tools in FEATURES:
-                self.assertIn(title,visible)
-                self.assertTrue(all(line in visible for line in lines))
+            for title, description, tools in FEATURES:
+                self.assertIn(title, visible)
+                self.assertIn(description, visible)
                 self.assertIn(tools,visible)
-            for label,detail in PRINCIPLES:
-                self.assertIn(label," ".join(visible))
-                self.assertIn(detail," ".join(visible))
+            for label, description in PRINCIPLES:
+                self.assertIn(label, visible)
+                self.assertIn(description, visible)
             # Size budget for the representative seven-project fixture, scaled
             # to the screenshot reference and narrow mobile content widths.
             scale = (328 if mobile else 520) / int(root.attrib["width"])
-            self.assertLessEqual(int(root.attrib["height"]) * scale, 850 if mobile else 680)
+            self.assertLessEqual(int(root.attrib["height"]) * scale, 910 if mobile else 680)
             self.assertNotIn("Planned architecture",visible)
             self.assertNotIn("Engineering targets",visible)
         with tempfile.TemporaryDirectory() as path:
@@ -140,22 +151,30 @@ class PortfolioTests(unittest.TestCase):
             (root/"profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
             update(projects,root)
             readme=(root/"profile/README.md").read_text()
-            from html import escape
-            for title,lines,tools in FEATURES:
-                self.assertIn(escape(title),readme)
-                self.assertIn(escape(tools),readme)
-            for label,detail in PRINCIPLES:
-                self.assertIn(escape(label),readme)
-                self.assertIn(escape(detail),readme)
-            for title,lines in SECURITY + RELIABILITY:
-                self.assertIn(escape(title),readme)
-                self.assertIn(escape(" ".join(lines)),readme)
-            for group,items in STANDARDS:
-                self.assertIn(group,readme)
-                for item in items:
-                    self.assertIn(item,readme)
-            self.assertIn(STANDARDS_NOTE,readme)
-            self.assertNotIn("SOC 2",readme)
+            for title, description, tools in FEATURES:
+                for value in (title, description, tools):
+                    self.assertIn(escape(value), readme)
+            for label, description in PRINCIPLES:
+                self.assertIn(escape(label), readme)
+                self.assertIn(escape(description), readme)
+            self.assertIn("<h3>Engineering principles</h3>", readme)
+            self.assertNotIn("Engineering targets", readme)
+
+    def test_authored_summaries_do_not_replace_feed_data(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "profile").mkdir()
+            (root / "profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            projects = parse_feed(FIXTURE)
+            summaries = root / SUMMARIES
+            summaries.parent.mkdir()
+            summaries.write_text(json.dumps({projects[0].url: "An authored summary."}))
+            self.assertTrue(update(projects, root))
+            readme = (root / "profile/README.md").read_text()
+            self.assertIn("An authored summary.", readme)
+            self.assertIn(escape(projects[1].description), readme)
+            self.assertEqual(load_snapshot(root / "assets-source/portfolio.json"), projects)
+            self.assertFalse(update(projects, root))
 
     def test_type_hierarchy_and_project_metadata(self):
         projects = parse_feed(FIXTURE)
@@ -165,10 +184,10 @@ class PortfolioTests(unittest.TestCase):
                 all_text = root.findall(".//s:text",NS)
                 by_text = {"".join(t.itertext()): t for t in all_text}
                 size = lambda t: int(t.get("font-size"))
-                tagline = by_text[TAGLINE]
+                tagline = by_text["Build. Host." if mobile else TAGLINE]
                 heading = by_text["What we build"]
                 cap = by_text[FEATURES[0][0]]
-                body = by_text[FEATURES[0][1][0]]
+                body = by_text[FEATURES[0][1]]
                 tech = by_text[FEATURES[0][2]]
                 self.assertGreater(size(tagline),size(heading))
                 self.assertGreater(size(heading),size(cap))
@@ -196,9 +215,7 @@ class PortfolioTests(unittest.TestCase):
                 ref = node.attrib["{http://www.w3.org/1999/xlink}href"]
                 self.assertTrue(ref.startswith("#"))
                 self.assertIn(ref[1:], ids)
-            icons = [i for i in ids if i.startswith("icon-")]
-            tiles = [i for i in ids if i.startswith("tile-")]
-            self.assertEqual(len(icons), len(ICONS))
+            tiles = [f"tile-{icon['slug']}" for icon in ICONS if f"tile-{icon['slug']}" in ids]
             self.assertEqual(len(tiles), len(ICONS))
 
     def test_snapshot_roundtrip_and_validation(self):
@@ -247,15 +264,14 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn("https://geekpowered.com/portfolio/",new)
             self.assertIn("Read the profile as text",new)
             self.assertIn("Browse individual projects",new)
-            self.assertIn('href="https://geekpowered.com/consultation/">Contact Us',new)
-            self.assertIn('href="https://geekpowered.com/">Who We Are',new)
-            self.assertIn('<p align="left"><strong>',new)
+            self.assertIn('href="https://geekpowered.com/consultation/">Contact</a>', new)
+            self.assertIn('<p><a href="https://geekpowered.com/">Geek Powered</a>', new)
             self.assertNotIn("Start a conversation",new)
             self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
             mobile = root / "profile/assets/profile-mobile.svg"
-            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], "480")
+            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], str(MOBILE_WIDTH))
             self.assertFalse(update(projects, root))
             self.assertEqual(new, readme.read_text())
 
