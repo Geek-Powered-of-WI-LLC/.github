@@ -32,6 +32,7 @@
 
 <h3>How we work</h3>
 
-<p>We use Python, PHP and Vue, and build MCP tools for AI agents. We host on Linux, review changes before deploying and test backups by restoring them.</p>
+<p>We build web apps with Python, PHP and Vue, and write MCP tools for AI agents.<br>
+We host on Linux, review changes before deploying and test backups by restoring them.</p>
 
 <p><a href="https://geekpowered.com/">Website</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a> · <a href="mailto:info@geekpowered.com">Email us</a></p>
