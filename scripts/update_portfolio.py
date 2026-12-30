@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -16,17 +17,25 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, FEATURES, ASSURANCE_NOTE, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
-    from .portfolio_svg import render
+    from .build_profile_assets import (
+        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
+        ASSURANCE_NOTE, RELIABILITY, SECURITY, STACK, STANDARDS, STANDARDS_NOTE, WIDTHS,
+    )
+    from .portfolio_svg import project_date, render
 else:
-    from build_profile_assets import profile_description, CONTACT_URL, COMPANY_URL, PORTFOLIO_URL, FEATURES, ASSURANCE_NOTE, STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, INTRO, TAGLINE
-    from portfolio_svg import render
+    from build_profile_assets import (
+        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
+        ASSURANCE_NOTE, RELIABILITY, SECURITY, STACK, STANDARDS, STANDARDS_NOTE, WIDTHS,
+    )
+    from portfolio_svg import project_date, render
 
 ROOT = Path(__file__).resolve().parents[1]
 FEED = "https://geekpowered.com/category/portfolio-projects/feed/"
 MAX_BYTES = 2_000_000
 SNAPSHOT = Path("assets-source/portfolio.json")
+SUMMARIES = Path("assets-source/portfolio-summaries.json")
 START, END = "<!-- PORTFOLIO:START -->", "<!-- PORTFOLIO:END -->"
+GENERATED_SVG = re.compile(r"profile(?:-mobile|-tablet|-narrow)?(?:-[0-9a-f]{16})?\.svg")
 
 
 def trusted_url(url: str) -> bool:
@@ -90,7 +99,8 @@ def extract_excerpt(raw: str) -> str:
 def parse_feed(raw: bytes) -> list[Project]:
     if len(raw) > MAX_BYTES:
         raise ValueError("Oversized RSS document")
-    xml = raw.decode("utf-8-sig")
+    # WordPress can prepend blank lines before the XML declaration.
+    xml = raw.decode("utf-8-sig").lstrip(" \t\r\n")
     if re.search(r"<!\s*(?:DOCTYPE|ENTITY)", xml, re.I):
         raise ValueError("Unsafe RSS document")
     doc = ET.fromstring(xml)
@@ -153,45 +163,63 @@ def load_snapshot(path: Path) -> list[Project]:
 
 def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]:
     readme = root / "profile/README.md"
-    card = root / "profile/assets/profile.svg"
-    mobile_card = root / "profile/assets/profile-mobile.svg"
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
-    alt = escape(profile_description([p.title for p in projects]), quote=True)
-    links = "\n".join(f'<li><a href="{escape(p.url, quote=True)}">{escape(p.title)}</a>' + f' <small>({p.published.strftime("%B")} {p.published.day}, {p.published.year})</small>' + (f' — {escape(p.description)}' if p.description else "") + "</li>" for p in projects)
-    capabilities = "\n".join(f"<li><strong>{escape(title)}</strong> — {escape(' '.join(lines))}</li>" for title, lines in FEATURES)
-    technologies = "\n".join(
-        f"<li><strong>{escape(name)}</strong> — {escape(' — '.join(items))}</li>"
-        for name,items in STACK
+    # The feed remains the source of project membership, titles, and dates.
+    # A case study can have an authored summary for the small profile surface.
+    summaries_path = root / SUMMARIES
+    summaries = json.loads(summaries_path.read_text(encoding="utf-8")) if summaries_path.exists() else {}
+    showcase = [replace(project, description=summaries.get(project.url, project.description))
+                for project in projects]
+    alt = escape(PROFILE_ALT, quote=True)
+    projects_html = []
+    for project in showcase:
+        description = f" — {escape(project.description)}" if project.description else ""
+        projects_html.append(
+            f'<li><a href="{escape(project.url, quote=True)}">{escape(project.title)}</a> '
+            f'({project_date(project)}){description}</li>'
+        )
+    links = "\n".join(projects_html)
+    def section(heading, rows):
+        items = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(description)}</li>"
+                          for label, description in rows)
+        return f"<h3>{escape(heading)}</h3>\n<ul>\n{items}\n</ul>\n"
+
+    profile_text = (
+        '<details>\n<summary>Read the profile as text</summary>\n'
+        f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}.</p>\n'
+        + section("What we build", ((label, " ".join(lines)) for label, lines in FEATURES))
+        + section("Engineering stack", ((label, " · ".join(tools)) for label, tools in STACK))
+        + section("Security", SECURITY)
+        + section("Reliability", RELIABILITY)
+        + f'<p>{escape(ASSURANCE_NOTE)}</p>\n'
+        + section("Standards & interoperability", ((label, ", ".join(items)) for label, items in STANDARDS))
+        + f'<p>{escape(STANDARDS_NOTE)}</p>\n</details>\n\n'
     )
-    def principle_list(pillars):
-        return "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(' '.join(lines))}</li>"
-                         for label,lines in pillars)
-    standards = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(', '.join(items))}</li>"
-                          for label,items in STANDARDS)
-    profile_text = ('<details>\n<summary>Read the profile as text</summary>\n'
-                    f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}</p>\n'
-                    f'<p><strong>What we build</strong></p>\n<ul>\n{capabilities}\n</ul>\n'
-                    f'<p><strong>Engineering stack</strong></p>\n<ul>\n{technologies}\n</ul>\n'
-                    f'<p><strong>Security</strong></p>\n<ul>\n{principle_list(SECURITY)}\n</ul>\n'
-                    f'<p><strong>Reliability</strong></p>\n<ul>\n{principle_list(RELIABILITY)}\n</ul>\n'
-                    f'<p>{escape(ASSURANCE_NOTE)}</p>\n'
-                    f'<p><strong>Standards &amp; interoperability</strong></p>\n<ul>\n{standards}\n</ul>\n'
-                    f'<p>{escape(STANDARDS_NOTE)}</p>\n</details>\n\n')
+    # GitHub's organization sidebar appears at 768px, narrowing the column
+    # again. Use a middle layout there as well as on large phones.
+    assets = readme.parent / "assets"
+    images = {}
+    for suffix, width in zip(("", "-tablet", "-mobile", "-narrow"), WIDTHS):
+        svg = render(showcase, width)
+        ET.fromstring(svg)
+        version = sha256(svg.encode("utf-8")).hexdigest()[:16]
+        images[assets / f"profile{suffix}-{version}.svg"] = svg
+    desktop, tablet, mobile, narrow = (path.name for path in images)
     link = ('<picture>\n'
-            '  <source media="(max-width: 600px)" srcset="assets/profile-mobile.svg">\n'
-            f'  <img src="assets/profile.svg" width="100%" alt="{alt}">\n'
+            f'  <source media="(max-width: 359px)" srcset="assets/{narrow}">\n'
+            f'  <source media="(max-width: 480px)" srcset="assets/{mobile}">\n'
+            f'  <source media="(max-width: 1000px)" srcset="assets/{tablet}">\n'
+            f'  <img src="assets/{desktop}" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
-            f'<p align="left"><strong><a href="{CONTACT_URL}">Contact Us</a> · <a href="{COMPANY_URL}">Who We Are</a> · <a href="{PORTFOLIO_URL}">Portfolio</a></strong></p>\n\n'
+            f'<p><a href="{CONTACT_URL}">Contact</a> · <a href="{COMPANY_URL}">About</a> · '
+            f'<a href="{PORTFOLIO_URL}">Portfolio</a></p>\n\n'
             + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    svg, mobile_svg = render(projects), render(projects, mobile=True)
-    ET.fromstring(svg)
-    ET.fromstring(mobile_svg)
-    return {readme: new, card: svg, mobile_card: mobile_svg,
-            root / SNAPSHOT: snapshot_text(projects)}
+    return {**images,
+            root / SNAPSHOT: snapshot_text(projects), readme: new}
 
 
 def update(projects: list[Project], root: Path = ROOT, *, check: bool = False) -> bool:
@@ -199,11 +227,16 @@ def update(projects: list[Project], root: Path = ROOT, *, check: bool = False) -
     outputs = build_outputs(projects, root)
     changed = {path: content for path, content in outputs.items()
                if not path.exists() or path.read_text(encoding="utf-8") != content}
+    assets = root / "profile/assets"
+    obsolete = [path for path in assets.glob("profile*.svg")
+                if GENERATED_SVG.fullmatch(path.name) and path not in outputs]
     if not check:
         for path, content in changed.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
-    return bool(changed)
+        for path in obsolete:
+            path.unlink()
+    return bool(changed or obsolete)
 
 
 def main() -> None:

@@ -1,12 +1,21 @@
 from datetime import datetime, timezone
+from hashlib import sha256
+from html import escape
+import json
 import re
 from pathlib import Path
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from scripts.build_profile_assets import STACK, SECURITY, RELIABILITY, STANDARDS, STANDARDS_NOTE, FEATURES, ASSURANCE_NOTE, TYPE, TAGLINE, ICONS, DESKTOP_WIDTH, MOBILE_WIDTH
-from scripts.update_portfolio import Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text, trusted_url, update
+from scripts.build_profile_assets import (
+    FEATURES, ICONS, MOBILE_WIDTH, PROFILE_ALT, SECURITY, RELIABILITY, STACK,
+    STANDARDS, STANDARDS_NOTE, ASSURANCE_NOTE, TAGLINE, TILE_STEP, WIDTHS, font, inset,
+)
+from scripts.update_portfolio import (
+    SUMMARIES, Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text,
+    trusted_url, update,
+)
 
 FIXTURE = Path(__file__).with_name("portfolio.xml").read_bytes()
 NS = {"s":"http://www.w3.org/2000/svg"}
@@ -16,6 +25,7 @@ class PortfolioTests(unittest.TestCase):
     def test_all_projects_newest_first(self):
         projects = parse_feed(FIXTURE)
         self.assertEqual(len(projects), 7)
+        self.assertEqual(parse_feed(b"\n\n" + FIXTURE), projects)
         self.assertEqual(projects[0].title, "Geek Powered Photo Booth — Available for Rent")
         self.assertEqual(projects[0].published.day, 9)
         self.assertIn("WordPress", projects[0].description)
@@ -45,32 +55,31 @@ class PortfolioTests(unittest.TestCase):
     def test_escaped_title_and_empty_description(self):
         project = Project('<script> & "hello" ' + "long title " * 20,
                           "https://geekpowered.com/example/", datetime.now(timezone.utc))
-        for mobile in (False,True):
-            svg = render([project], mobile)
+        for width in WIDTHS:
+            svg = render([project], width)
             xml = ET.fromstring(svg)
             self.assertIsNone(xml.find(".//s:script", NS))
             self.assertIn("&lt;script&gt; &amp;", svg)
             self.assertNotIn("@keyframes portfolio",svg)
-            self.assertEqual(xml.attrib["width"], str(MOBILE_WIDTH if mobile else DESKTOP_WIDTH))
+            self.assertEqual(xml.attrib["width"], str(width))
 
     def test_animated_showcase_retains_all_projects(self):
         projects = parse_feed(FIXTURE)
-        for mobile in (False,True):
-            svg=render(projects,mobile)
+        for width in WIDTHS:
+            svg=render(projects,width)
             xml=ET.fromstring(svg)
             track=xml.find(".//s:g[@class='track']",NS)
             self.assertEqual(len(track),len(projects)+1)
             self.assertIn("prefers-reduced-motion:reduce",svg)
             self.assertIn("42s",svg)
-            for p in projects:
-                self.assertIn(p.title,xml.find("s:title",NS).text)
+            self.assertEqual(xml.find("s:title", NS).text, PROFILE_ALT)
 
     def test_portfolio_moves_right_and_wraps_without_reversing(self):
         projects = parse_feed(FIXTURE)
-        for mobile in (False, True):
-            svg = render(projects, mobile)
+        for width in WIDTHS:
+            svg = render(projects, width)
             root = ET.fromstring(svg)
-            w = int(root.attrib["width"])
+            w = int(root.attrib["width"]) - 2 * inset(width)
             track = root.find(".//s:g[@class='track']", NS)
             slides = list(track)
             for index, slide in enumerate(slides[:-1]):
@@ -98,78 +107,86 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn(".track,.status{animation:none}", css)
 
     def test_continuous_composition_and_left_to_right_stream(self):
-        for mobile in (False, True):
-            svg = render(parse_feed(FIXTURE), mobile)
+        for width in WIDTHS:
+            svg = render(parse_feed(FIXTURE), width)
             root = ET.fromstring(svg)
-            span = 154 * len(ICONS)
+            span = TILE_STEP * len(ICONS)
             self.assertIn(f"from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}", svg)
-            self.assertIn(f'M3 0V{root.attrib["height"]}', svg)
-            self.assertEqual(len(STACK), 5)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
-            self.assertIn("Engineering stack", root.find("s:title",NS).text)
-            self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("capability-")]),4)
-            self.assertNotIn("Build with us", svg)
-            self.assertIn('mask="url(#edges)"',svg)
-            self.assertIn('id="fade"',svg)
-            self.assertNotIn("identity-halo",svg)
-            self.assertNotRegex(svg, r'd="M5 \d+H29"')
+            self.assertEqual(len([node for node in root.iter() if node.get("id","").startswith("capability-")]), 4)
+            self.assertEqual(len([node for node in root.iter() if node.get("id","").startswith("discipline-")]), 5)
+            self.assertIsNotNone(root.find(".//s:g[@mask='url(#tile-mask)']", NS))
+            self.assertIsNotNone(root.find(".//s:image[@id='brand-lockup']", NS))
+            self.assertIn("prefers-color-scheme:light", svg)
+            self.assertIn("prefers-reduced-motion:reduce", svg)
 
     def test_compact_composition_and_content(self):
         projects = parse_feed(FIXTURE)
-        for mobile in (False, True):
-            root = ET.fromstring(render(projects,mobile))
-            visible = ["".join(t.itertext()) for t in root.findall(".//s:text",NS)]
+        for width in WIDTHS:
+            root = ET.fromstring(render(projects, width))
+            visible = ["".join(t.itertext()) for t in root.findall(".//s:text", NS)]
             all_text = " ".join(visible)
-            headings = ["What we build","Engineering stack","Security","Reliability",
-                        "Standards & interoperability","Portfolio"]
-            self.assertEqual([s for s in visible if s in headings],headings)
-            for title,lines in FEATURES:
-                self.assertIn(title,visible)
-                self.assertTrue(all(line in visible for line in lines))
-            self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("discipline-")]),5)
-            for title,items in STACK:
-                self.assertIn(title,visible)
+            headings = ["What we build", "Engineering stack", "Security", "Reliability",
+                        "Standards & interoperability", "Portfolio"]
+            positions = [all_text.index(label) for label in headings]
+            self.assertEqual(positions, sorted(positions))
+            for label, lines in FEATURES + STACK:
+                self.assertIn(label, visible)
+                for item in lines:
+                    self.assertIn(item, all_text)
+            for label, action in SECURITY + RELIABILITY:
+                self.assertIn(action, visible)
+            for label, items in STANDARDS:
+                self.assertIn(label, visible)
                 for item in items:
-                    self.assertIn(item,all_text)
-            for title,lines in SECURITY + RELIABILITY:
-                self.assertIn(title,visible)
-                self.assertIn(" ".join(lines),all_text)
-            for label in (ASSURANCE_NOTE,STANDARDS_NOTE):
-                self.assertIn(label,visible)
-            for label,items in STANDARDS:
-                self.assertIn(label,visible)
-            # Size budget for the full engineering profile. This preserves
-            # the approved categories but rules out the older 2,000px desktop.
-            scale = (328 if mobile else 520) / int(root.attrib["width"])
-            self.assertLessEqual(int(root.attrib["height"]) * scale, 1660 if mobile else 1300)
+                    self.assertIn(item.split(" — ")[0], all_text)
+            self.assertIn(STANDARDS_NOTE, all_text)
+            self.assertIn(ASSURANCE_NOTE, visible)
+            self.assertLessEqual(int(root.get("height")), {800: 1550, 500: 1800, 300: 2150, 240: 2300}[width])
+
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
-            (root/"profile/assets").mkdir(parents=True)
-            (root/"profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
-            update(projects,root)
-            readme=(root/"profile/README.md").read_text()
-            from html import escape
-            for title,lines in FEATURES + STACK + SECURITY + RELIABILITY:
-                self.assertIn(escape(title),readme)
-                for line in lines:
-                    self.assertIn(escape(line),readme)
-            for group,items in STANDARDS:
-                self.assertIn(group,readme)
+            (root / "profile").mkdir()
+            (root / "profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            update(projects, root)
+            readme = (root / "profile/README.md").read_text()
+            for label, items in FEATURES + STACK + STANDARDS:
+                self.assertIn(escape(label), readme)
                 for item in items:
-                    self.assertIn(item,readme)
-            self.assertIn(STANDARDS_NOTE,readme)
-            self.assertIn(ASSURANCE_NOTE,readme)
-            self.assertNotIn("SOC 2",readme)
+                    self.assertIn(escape(item), readme)
+            for label, action in SECURITY + RELIABILITY:
+                self.assertIn(escape(label), readme)
+                self.assertIn(escape(action), readme)
+            for note in (ASSURANCE_NOTE, STANDARDS_NOTE):
+                self.assertIn(escape(note), readme)
+            self.assertNotIn("SOC 2", readme)
+
+    def test_authored_summaries_do_not_replace_feed_data(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "profile").mkdir()
+            (root / "profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            projects = parse_feed(FIXTURE)
+            summaries = root / SUMMARIES
+            summaries.parent.mkdir()
+            summaries.write_text(json.dumps({projects[0].url: "An authored summary."}))
+            self.assertTrue(update(projects, root))
+            readme = (root / "profile/README.md").read_text()
+            self.assertIn("An authored summary.", readme)
+            self.assertIn(escape(projects[1].description), readme)
+            self.assertEqual(load_snapshot(root / "assets-source/portfolio.json"), projects)
+            self.assertFalse(update(projects, root))
 
     def test_type_hierarchy_and_project_metadata(self):
         projects = parse_feed(FIXTURE)
-        for mobile in (False, True):
-            with self.subTest(mobile=mobile):
-                root = ET.fromstring(render(projects,mobile))
+        for width in WIDTHS:
+            with self.subTest(width=width):
+                root = ET.fromstring(render(projects,width))
                 all_text = root.findall(".//s:text",NS)
                 by_text = {"".join(t.itertext()): t for t in all_text}
                 size = lambda t: int(t.get("font-size"))
-                tagline = by_text[TAGLINE]
+                tagline = by_text["Build. Host."]
+                self.assertIn(TAGLINE, " ".join(by_text))
                 heading = by_text["What we build"]
                 cap = by_text[FEATURES[0][0]]
                 body = by_text[FEATURES[0][1][0]]
@@ -179,8 +196,8 @@ class PortfolioTests(unittest.TestCase):
                 self.assertEqual(body.get("font-weight"),"400")
                 track = root.find(".//s:g[@class='track']",NS)
                 for project,slide in zip(projects,track):
-                    lines = slide.findall("s:text",NS)
-                    title = [t.text for t in lines if size(t)==TYPE["project"][int(mobile)]]
+                    lines = slide.findall(".//s:text",NS)
+                    title = [t.text for t in lines if size(t)==font("project", width)]
                     self.assertEqual(" ".join(title),project.title)
                     self.assertGreater(size(lines[0]),size(lines[-1]))
                     self.assertEqual(lines[-1].get("font-weight"),"400")
@@ -189,17 +206,15 @@ class PortfolioTests(unittest.TestCase):
                                      sorted(float(t.get("y")) for t in lines))
 
     def test_svg_references_are_local_and_unique(self):
-        for mobile in (False, True):
-            root = ET.fromstring(render(parse_feed(FIXTURE), mobile))
+        for width in WIDTHS:
+            root = ET.fromstring(render(parse_feed(FIXTURE), width))
             ids = [node.attrib["id"] for node in root.iter() if "id" in node.attrib]
             self.assertEqual(len(ids), len(set(ids)))
             for node in root.findall(".//s:use", NS):
                 ref = node.attrib["{http://www.w3.org/1999/xlink}href"]
                 self.assertTrue(ref.startswith("#"))
                 self.assertIn(ref[1:], ids)
-            icons = [i for i in ids if i.startswith("icon-")]
-            tiles = [i for i in ids if i.startswith("tile-")]
-            self.assertEqual(len(icons), len(ICONS))
+            tiles = [f"tile-{icon['slug']}" for icon in ICONS if f"tile-{icon['slug']}" in ids]
             self.assertEqual(len(tiles), len(ICONS))
 
     def test_snapshot_roundtrip_and_validation(self):
@@ -225,7 +240,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertFalse(update(projects, root))
             self.assertFalse(update(projects, root, check=True))
             self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in paths})
-            card = root / "profile/assets/profile.svg"
+            card = next((root / "profile/assets").glob("profile-[0-9a-f]*.svg"))
             card.write_text("stale")
             self.assertTrue(update(projects, root, check=True))
             self.assertEqual(card.read_text(), "stale")
@@ -244,21 +259,48 @@ class PortfolioTests(unittest.TestCase):
             new = readme.read_text()
             for project in projects:
                 self.assertIn(project.url, new)
-            self.assertIn("assets/profile-mobile.svg", new)
+            for card in (root / "profile/assets").glob("profile*.svg"):
+                version = sha256(card.read_bytes()).hexdigest()[:16]
+                self.assertTrue(card.name.endswith(f"-{version}.svg"))
+                self.assertIn(f"assets/{card.name}", new)
             self.assertIn("https://geekpowered.com/portfolio/",new)
             self.assertIn("Read the profile as text",new)
             self.assertIn("Browse individual projects",new)
-            self.assertIn('href="https://geekpowered.com/consultation/">Contact Us',new)
-            self.assertIn('href="https://geekpowered.com/">Who We Are',new)
-            self.assertIn('<p align="left"><strong>',new)
+            self.assertIn('href="https://geekpowered.com/consultation/">Contact</a>', new)
+            self.assertIn('<a href="https://geekpowered.com/">About</a>', new)
+            self.assertEqual(re.findall(r'max-width: (\d+)px', new), ["359", "480", "1000"])
             self.assertNotIn("Start a conversation",new)
             self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
-            mobile = root / "profile/assets/profile-mobile.svg"
-            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], "480")
+            mobile = next((root / "profile/assets").glob("profile-mobile-*.svg"))
+            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], str(MOBILE_WIDTH))
             self.assertFalse(update(projects, root))
             self.assertEqual(new, readme.read_text())
+
+    def test_profile_asset_urls_change_with_feed_content(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            assets = root / "profile/assets"
+            assets.mkdir(parents=True)
+            readme = root / "profile/README.md"
+            readme.write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            unrelated = assets / "profile-not-generated.svg"
+            unrelated.write_text("keep")
+            legacy = assets / "profile.svg"
+            legacy.write_text("old")
+            projects = parse_feed(FIXTURE)
+            self.assertTrue(update(projects, root))
+            self.assertFalse(legacy.exists())
+            before = {card.name for card in assets.iterdir()} - {unrelated.name}
+            self.assertEqual(len(before), len(WIDTHS))
+            self.assertTrue(update(projects[1:], root))
+            after = {card.name for card in assets.iterdir()} - {unrelated.name}
+            self.assertEqual(len(after), len(WIDTHS))
+            self.assertFalse(before & after)
+            self.assertTrue(all(name in readme.read_text() for name in after))
+            self.assertEqual(unrelated.read_text(), "keep")
+            self.assertFalse(update(projects[1:], root, check=True))
 
     def test_title_cannot_inject_markup(self):
         with tempfile.TemporaryDirectory() as path:

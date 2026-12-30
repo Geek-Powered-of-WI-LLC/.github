@@ -1,52 +1,54 @@
 # Public organization profile maintenance
 
-The public organization renders `profile/README.md` in this repository. The root README is independent.
+GitHub renders `profile/README.md` from the default branch of this public repository. The root README is independent.
 
-## Graphics
+## Authored inputs
 
-- The company logo is the [public website logo](https://geekpowered.com/wp-content/uploads/2025/07/Geek-Vertical-Lockup-Contrast.png).
-- `scripts/build_profile_assets.py` owns the static sections, layout, theme, engineering stack, assurance principles, standards groups and shared SVG helpers. `scripts/portfolio_svg.py` owns the portfolio visuals and animation. `scripts/update_portfolio.py` handles data retrieval, validation, README generation and file updates. Each SVG is self-contained: vector logos and moving technology tiles are defined once and reused with local SVG references.
-- `assets-source/technologies.json` is the source of the technology labels, brand colors and vector paths. Marks are from [Simple Icons](https://github.com/simple-icons/simple-icons/tree/develop/icons) except the WooCommerce and Docker marks from [Devicon](https://github.com/devicons/devicon/tree/master/icons). The Devicon MIT notice is included in `assets-source/devicon-LICENSE.txt`. Brand names and marks identify technologies, not partnerships or endorsements.
-- Technologies were checked against company repository documentation, package manifests and source file types, and the public website. The public profile includes only general technology names, not private repository names, architecture details, or infrastructure identifiers. The capability overview describes services; a separate engineering stack showcases AI and agent engineering, software engineering, data and integrations, infrastructure, and platform engineering. AI leads with a restrained editorial highlight, while the other disciplines are open groups. Both graphic and text expose all five disciplines. Agent orchestration, MCP tool extensions, model integration work, and repository-scoped agent workflows support the AI focus. Language manifests, application source, CI/CD workflow definitions and infrastructure documentation support the other groupings. WordPress remains in the banner stream, not the featured engineering disciplines. Recheck evidence before adding technologies.
-- Desktop (720-unit viewBox) and mobile (480-unit viewBox) variants are embedded in `picture` elements; the latter is selected at viewport widths up to 600px. The narrower desktop viewBox makes the graphic readable even in a roughly 520px-wide profile column. The primary graphic contains identity, four service capabilities, five engineering disciplines, separate Security and Reliability principles, status-qualified standards, and portfolio. The representative fixture has a regression budget of 1300px at 520px image width and 1660px at 328px image width. The expanded scope intentionally takes more space than the prior condensed profile. Shared type tokens enforce tagline > section > capability > supporting text; the main body stays regular weight. The two moving technology strips flank the logo on the same vertical band with a centre-and-edge fade. Section spacing, rather than repeated rules, organizes the continuous surface. Fuller capability, stack, assurance, and standards detail is available in the collapsed text alternative. CSS inside the self-contained SVGs provides the looping technology stream and project transitions; animations are disabled under the reduced-motion preference. Static renderers show the first project, and the expandable project list retains normal links and descriptions. The portfolio and technology tracks both move left to right. The portfolio duplicates the first slide at the leftmost end so the loop resets at an identical frame. The portfolio uses a compact stationary inset frame; the project title leads, followed by its summary and a secondary date; visible summaries can be shortened with an ellipsis and the complete normalized description remains in the project list. It uses a stationary section-header status group labeled Auto-rotating. The progress bar and count remain outside the clipped slide track; they step to the new selection after its transition and are not interactive. Reduced motion disables both moving tracks and the status animation, showing the first item. The README includes a collapsed plain-text profile and all project links as an accessible alternative.
+- `scripts/build_profile_assets.py` controls the company copy, capabilities, principles, banner, and shared SVG styling. All four layouts and the expanded text share the same content definitions.
+- `scripts/portfolio_svg.py` controls project layout and animation. Project dates use the company's Wisconsin time zone so the shown dates match the portfolio site.
+- `scripts/update_portfolio.py` validates and normalizes the RSS feed, prepares display copy, and updates the generated files.
+- `profile/assets/logo.png` is the existing [company lockup](https://geekpowered.com/wp-content/uploads/2025/07/Geek-Vertical-Lockup-Contrast.png). `assets-source/technologies.json` supplies the technology marks. Marks come from [Simple Icons](https://github.com/simple-icons/simple-icons/tree/develop/icons), with WooCommerce and Docker from [Devicon](https://github.com/devicons/devicon/tree/master/icons). The Devicon MIT notice is in `assets-source/devicon-LICENSE.txt`.
+- `assets-source/portfolio-summaries.json` supplies short, reviewed display summaries keyed by project URL. The generator uses the public excerpt for any project without a summary. Feed membership, URLs, titles, and dates drive both the project rotation and link list.
 
-## Engineering assurance
+The capability wording reflects the [public services and case studies](https://geekpowered.com/portfolio/) and reviewed implementation evidence. Agent orchestration and MCP tool extensions support the AI examples. Application manifests and source support PHP and Vue, infrastructure documentation supports Linux and Proxmox, and product catalog and inventory sync work supports SQL and API integration. Authorization, regression testing, restore validation, keyboard access, and protocol integrations informed the principle statements.
 
-Security and Reliability describe engineering principles, rather than a catalog of services or a claim that all projects implement every control. The public [service descriptions](https://geekpowered.com/) offer network security and recovery services. The engineering profile also reflects reviewed repository evidence of authorization and identity integration, dependency oversight, regression tests, deployment controls, operational health monitoring, and documented backup and restore validation.
+## Generated outputs
 
-Standards & Interoperability separates:
+The generator replaces the block between the portfolio markers in `profile/README.md`, builds the four responsive `profile*.svg` files under `profile/assets/`, and records normalized feed data in `assets-source/portfolio.json`. Edit the authored inputs to change the appearance or copy.
 
-- **Proposed engineering targets:** [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) for accessibility, [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) for application security verification, and [NIST SSDF](https://csrc.nist.gov/pubs/sp/800/218/final) for secure software development. Actual accessibility changes address keyboard operation, focus, and contrast. These are proposed project-specific targets and references, not a formally adopted universal policy, blanket conformance, or certification.
-- **Verified experience:** accessibility improvements (keyboard, focus and contrast), OAuth 2.0 / OpenID Connect identity integrations, and Model Context Protocol tool integrations, supported by implementation evidence.
-- **Planned architecture:** OpenAPI 3.1 and JSON Schema, documented as architectural choices for planned development rather than established organization-wide standards.
+The generated SVG filenames include a digest of their contents. This gives each update a new URL on the public profile, where GitHub rewrites relative image links. The generator removes older generated variants after updating the README. The picture sources select an artboard using the browser viewport. GitHub’s page padding and organization sidebar reduce the space available to the README.
 
-The graphic and expandable text profile share the same capabilities, engineering disciplines, and assurance practice definitions. The graphic summarizes standards under the same explicit status groups; the text version explains each standard’s purpose. Keep statuses explicit when updating the standards list. The profile is not an audit, certification, compliance attestation, or security guarantee; requirements and verification belong to each project's scope.
+| Viewport | SVG width | Layout |
+| --- | ---: | --- |
+| Up to 359 px | 240 | Single service list, stacked practices and a two-line standards heading |
+| 360–480 px | 300 | Two service columns and stacked practices |
+| 481–1000 px | 500 | Icons beside service copy, tools below each discipline, paired practice lists |
+| Above 1000 px | 800 | Four services across, aligned discipline and tool columns, illustrated projects |
 
-## Portfolio
+The charcoal header protects the white logo in either theme. The animated marks sit below the identity, leaving a clear reading area. The remaining artwork follows the host color scheme. Orange connects the logo to the service illustrations, highlights the AI discipline and marks the current project. Keep group labels and tools separate. The first section describes outcomes, and the stack explains how they are delivered.
 
-The source is the [published portfolio](https://geekpowered.com/portfolio/). The generator reads the portfolio category's public [RSS feed](https://geekpowered.com/category/portfolio-projects/feed/), validates and deduplicates project URLs, sorts by publication date, and renders up to 30 items supplied by the feed in both SVG variants. The feed may impose a smaller item limit; no separate catalog or dependency is introduced. SVG images cannot expose independent interactive links in GitHub Markdown. Real, equally weighted and left-aligned links in a regular Markdown-compatible paragraph sit directly below the unified composition: [Contact Us](https://geekpowered.com/consultation/) opens the inquiry form, [Who We Are](https://geekpowered.com/) opens the main company landing page, and [Portfolio](https://geekpowered.com/portfolio/) opens the full project list; individual project links, dates and descriptions are in the expandable list. The seven current titles, publication dates, links and summary claims were checked against the public portfolio and project pages. The initial fixture represents all seven projects verified on the public portfolio page. Future excerpts come directly from the published RSS descriptions.
+Security and Reliability each summarize four practices. Their full names appear in the text profile. WCAG 2.2 AA, OWASP ASVS and NIST SSDF are proposed project targets. Accessibility work, OAuth 2.0 / OIDC and MCP are implementation experience. OpenAPI 3.1 and JSON Schema are planned. Keep these distinctions intact and avoid claims of certification.
 
-### Local development
+Both animations move left to right. Reduced motion leaves a representative set of marks and the first project visible. The count and progress line indicate position. GitHub displays the SVG as an image, so the real links and keyboard-accessible disclosures live in the README. The project list retains full titles even when the graphic shortens a future feed item. New projects without a custom illustration use a document icon on desktop.
 
-Use the committed `assets-source/portfolio.json` snapshot for layout edits. It contains the normalized public project data from the last successful refresh (initially seeded from the seven-project sample), so ordinary design iterations do not need network access or overwrite newer projects with an old test fixture.
+For visual checks, measure the actual README column in both themes at 320, 375, 768 and 1280 px viewport widths, plus either side of each breakpoint. Check every project, the loop reset, and the static first frame with reduced motion enabled in the browser. Verify both disclosures with the keyboard. A generator test cannot establish visual quality.
+
+## Refresh and verification
 
 ```sh
-# Rebuild the desktop/mobile SVGs and README only if their content changed.
+# Rebuild from the last successful portfolio snapshot.
 python3 scripts/update_portfolio.py --offline
 
-# Validate the generated artifacts without writing files.
+# Check generated files without writing.
 python3 scripts/update_portfolio.py --check
 
-# Run the unit tests.
+# Run the tests.
 python3 -m unittest discover -s tests -v
+
+# Refresh from the published site.
+python3 scripts/update_portfolio.py
 ```
 
-To refresh live project data, run `python3 scripts/update_portfolio.py` without flags. The daily workflow commits the normalized portfolio snapshot together with any changed SVGs and README.
+The [portfolio category RSS feed](https://geekpowered.com/category/portfolio-projects/feed/) supplies up to 30 distinct entries, newest first. The feed may publish fewer. The generator rejects unexpected content before writing files. The `--fixture tests/portfolio.xml` flag uses a seven-project test sample and replaces the live snapshot, so use it in an isolated checkout.
 
-The test fixture is for deliberate test scenarios only: `python3 scripts/update_portfolio.py --fixture tests/portfolio.xml` resets the outputs and snapshot to the seven-project offline sample. It is manually reconstructed from the public site rather than a live RSS capture. Do not use it for routine design work.
-
-## Actions
-
-`update-portfolio.yml` runs daily at 13:23 UTC or via manual dispatch on the default branch. It tests and updates the generated profile files using only Python's standard library, then commits changed files with the built-in token and job-scoped `contents: write`. It never bypasses branch protection or force-pushes. Failures leave the last committed project showcase available.
-
-Check the first live refresh and public profile after deployment. The RSS endpoint was not accessible from the authoring environment; the seven seed project pages were verified. GitHub's actual picture media-query handling and animation should be checked on the public profile in light/dark themes and narrow viewports. The SVGs contain no external references or scripts.
+[Refresh public profile portfolio](https://github.com/Geek-Powered-of-WI-LLC/.github/actions/workflows/update-portfolio.yml) runs at 13:23 UTC daily and supports manual dispatch on the default branch. It runs the tests, fetches the feed, and commits the generated files only when their content changes. The workflow uses the design sources on the default branch. After publishing a design update, check the workflow result and open the [public overview](https://github.com/Geek-Powered-of-WI-LLC) at desktop and mobile widths.
