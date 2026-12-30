@@ -1,31 +1,28 @@
 <!-- PORTFOLIO:START -->
 <picture>
-  <source media="(max-width: 359px)" srcset="assets/profile-narrow-5159688b856d6952.svg">
-  <source media="(max-width: 480px)" srcset="assets/profile-mobile-d584cb3b9a18859f.svg">
-  <source media="(max-width: 1000px)" srcset="assets/profile-tablet-03c70b930e6c2509.svg">
-  <img src="assets/profile-a709698c4ccbc2f3.svg" width="100%" alt="Geek Powered. Build. Host. Secure. Automate. Expand the text profile and project list below for details.">
+  <source media="(max-width: 359px)" srcset="assets/profile-narrow-6fdc1c806331a143.svg">
+  <source media="(max-width: 480px)" srcset="assets/profile-mobile-e02a9fbb2a40e65e.svg">
+  <source media="(max-width: 1000px)" srcset="assets/profile-tablet-0b552dea27b9b837.svg">
+  <img src="assets/profile-903158184a5f489b.svg" width="100%" alt="Geek Powered. Build. Host. Secure. Automate. Expand the text profile and project list below for details.">
 </picture>
 
 <p><a href="https://geekpowered.com/consultation/">Contact</a> · <a href="https://geekpowered.com/">About</a> · <a href="https://geekpowered.com/portfolio/">Portfolio</a></p>
 
 <details>
-<summary>Read the profile as text</summary>
-<p><strong>Geek Powered — Build. Host. Secure. Automate.</strong> Software, AI &amp; managed hosting.</p>
-<h3>What we build</h3>
+<summary>Browse individual projects</summary>
 <ul>
-<li><strong>AI agents</strong> — Workflows that connect tools</li>
-<li><strong>Software</strong> — Custom apps and websites</li>
-<li><strong>Infrastructure</strong> — Managed hosting and networks</li>
-<li><strong>Integrations</strong> — Catalog and inventory sync</li>
+<li><a href="https://geekpowered.com/geek-powered-photo-booth-available-for-rent/">Geek Powered Photo Booth — Available for Rent</a> (July 9, 2026) — Guests can find their photos in a branded WordPress gallery or get a print at the event.</li>
+<li><a href="https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/">Preserving Local Journalism Online for a New Generation</a> (April 17, 2026) — Readers can open a single story or read the full edition on each newspaper’s website.</li>
+<li><a href="https://geekpowered.com/scaling-product-listings-with-smart-automation/">Scaling Product Listings with Smart Automation</a> (August 12, 2025) — Custom APIs keep product listings, prices and stock levels consistent across stores.</li>
+<li><a href="https://geekpowered.com/municipal-website-online-payments-for-village-of-argyle/">Municipal Website &amp; Online Payments for Village of Argyle</a> (February 25, 2025) — Residents can pay utility bills and check the community calendar on the village website.</li>
+<li><a href="https://geekpowered.com/portfolio-town-of-farmington/">Digital Signage &amp; Public Wi-Fi for Farmington Town Hall</a> (February 21, 2025) — Visitors can use public Wi-Fi throughout Town Hall and see announcements on a 4K display.</li>
+<li><a href="https://geekpowered.com/digital-signage-for-blanchardville-co-op/">Digital Signage for Blanchardville Co-Op</a> (November 10, 2024) — Blanchardville Co-Op shares updates on branded displays at three stores and its headquarters.</li>
+<li><a href="https://geekpowered.com/digital-menus-and-communication-modernization/">Digital Menus and Communication Modernization</a> (January 5, 2024) — The project paired digital menus with faster internet and automatic call routing.</li>
 </ul>
-<h3>Engineering stack</h3>
-<ul>
-<li><strong>AI &amp; agent engineering</strong> — Agent orchestration · Model integrations · MCP · OpenClaw</li>
-<li><strong>Software engineering</strong> — Python · Go · PHP · JavaScript · Vue · Node.js</li>
-<li><strong>Data &amp; integrations</strong> — SQL · REST APIs · Data pipelines</li>
-<li><strong>Infrastructure</strong> — Linux · Proxmox · Docker · NGINX</li>
-<li><strong>Platform engineering</strong> — GitHub Actions · CI/CD · Deployment automation</li>
-</ul>
+</details>
+
+<details>
+<summary>Practices and standards</summary>
 <h3>Security</h3>
 <ul>
 <li><strong>Secure by design</strong> — Assess design risks</li>
@@ -51,15 +48,23 @@
 </details>
 
 <details>
-<summary>Browse individual projects</summary>
+<summary>Read the profile as text</summary>
+<p><strong>Geek Powered — Build. Host. Secure. Automate.</strong> Software, AI &amp; hosting in Wisconsin.</p>
+<h3>What we build</h3>
 <ul>
-<li><a href="https://geekpowered.com/geek-powered-photo-booth-available-for-rent/">Geek Powered Photo Booth — Available for Rent</a> (July 9, 2026) — Custom event photo capture, branded WordPress galleries, and optional on-site printing.</li>
-<li><a href="https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/">Preserving Local Journalism Online for a New Generation</a> (April 17, 2026) — Websites, article publishing, and integrated e-editions for three local newspapers.</li>
-<li><a href="https://geekpowered.com/scaling-product-listings-with-smart-automation/">Scaling Product Listings with Smart Automation</a> (August 12, 2025) — Custom APIs kept product catalogs, inventory, and pricing in sync across storefronts.</li>
-<li><a href="https://geekpowered.com/municipal-website-online-payments-for-village-of-argyle/">Municipal Website &amp; Online Payments for Village of Argyle</a> (February 25, 2025) — An accessible municipal website with a community calendar and online utility payments.</li>
-<li><a href="https://geekpowered.com/portfolio-town-of-farmington/">Digital Signage &amp; Public Wi-Fi for Farmington Town Hall</a> (February 21, 2025) — A 4K announcement display and public Wi-Fi throughout Town Hall.</li>
-<li><a href="https://geekpowered.com/digital-signage-for-blanchardville-co-op/">Digital Signage for Blanchardville Co-Op</a> (November 10, 2024) — Custom digital signage for three retail locations and the co-op headquarters.</li>
-<li><a href="https://geekpowered.com/digital-menus-and-communication-modernization/">Digital Menus and Communication Modernization</a> (January 5, 2024) — Digital menu boards, upgraded internet, and cloud calling with automated routing.</li>
+<li><strong>AI &amp; agent engineering</strong> — Agents that use tools across applications</li>
+<li><strong>Software engineering</strong> — Custom applications and websites</li>
+<li><strong>Data &amp; integrations</strong> — Inventory and price updates across storefronts</li>
+<li><strong>Infrastructure</strong> — Managed hosting and networks</li>
+<li><strong>Platform engineering</strong> — Automated builds and deployments</li>
+</ul>
+<h3>Engineering stack</h3>
+<ul>
+<li><strong>AI &amp; agent engineering</strong> — Agent orchestration · Model integrations · MCP · OpenClaw</li>
+<li><strong>Software engineering</strong> — Python · Go · PHP · JavaScript · Vue · Node.js</li>
+<li><strong>Data &amp; integrations</strong> — SQL · REST APIs · Data pipelines</li>
+<li><strong>Infrastructure</strong> — Linux · Proxmox · Docker · NGINX</li>
+<li><strong>Platform engineering</strong> — GitHub Actions · CI/CD · Deployment automation</li>
 </ul>
 </details>
 <!-- PORTFOLIO:END -->

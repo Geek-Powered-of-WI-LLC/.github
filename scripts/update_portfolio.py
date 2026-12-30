@@ -18,13 +18,13 @@ import xml.etree.ElementTree as ET
 
 if __package__:
     from .build_profile_assets import (
-        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
+        COMPANY_URL, CONTACT_URL, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
         ASSURANCE_NOTE, RELIABILITY, SECURITY, STACK, STANDARDS, STANDARDS_NOTE, WIDTHS,
     )
     from .portfolio_svg import project_date, render
 else:
     from build_profile_assets import (
-        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
+        COMPANY_URL, CONTACT_URL, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
         ASSURANCE_NOTE, RELIABILITY, SECURITY, STACK, STANDARDS, STANDARDS_NOTE, WIDTHS,
     )
     from portfolio_svg import project_date, render
@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FEED = "https://geekpowered.com/category/portfolio-projects/feed/"
 MAX_BYTES = 2_000_000
 SNAPSHOT = Path("assets-source/portfolio.json")
+HEADLINES = Path("assets-source/portfolio-headlines.json")
 SUMMARIES = Path("assets-source/portfolio-summaries.json")
 START, END = "<!-- PORTFOLIO:START -->", "<!-- PORTFOLIO:END -->"
 GENERATED_SVG = re.compile(r"profile(?:-mobile|-tablet|-narrow)?(?:-[0-9a-f]{16})?\.svg")
@@ -166,7 +167,7 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     old = readme.read_text(encoding="utf-8")
     if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
         raise ValueError("README must contain one ordered portfolio marker pair")
-    # The feed remains the source of project membership, titles, and dates.
+    # Full feed titles stay on the links, with shorter headlines on the slides.
     # A case study can have an authored summary for the small profile surface.
     summaries_path = root / SUMMARIES
     summaries = json.loads(summaries_path.read_text(encoding="utf-8")) if summaries_path.exists() else {}
@@ -181,6 +182,7 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
             f'({project_date(project)}){description}</li>'
         )
     links = "\n".join(projects_html)
+
     def section(heading, rows):
         items = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(description)}</li>"
                           for label, description in rows)
@@ -189,14 +191,27 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     profile_text = (
         '<details>\n<summary>Read the profile as text</summary>\n'
         f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}.</p>\n'
-        + section("What we build", ((label, " ".join(lines)) for label, lines in FEATURES))
-        + section("Engineering stack", ((label, " · ".join(tools)) for label, tools in STACK))
+        + section("What we build", ((label, " ".join(lines)) for label, lines, _ in STACK))
+        + section("Engineering stack", ((label, " · ".join(tools)) for label, _, tools in STACK))
+        + '</details>\n\n'
+    )
+    practices = (
+        '<details>\n<summary>Practices and standards</summary>\n'
         + section("Security", SECURITY)
         + section("Reliability", RELIABILITY)
         + f'<p>{escape(ASSURANCE_NOTE)}</p>\n'
         + section("Standards & interoperability", ((label, ", ".join(items)) for label, items in STANDARDS))
         + f'<p>{escape(STANDARDS_NOTE)}</p>\n</details>\n\n'
     )
+    # Open on the local newspaper case study when it is still in the
+    # feed. The complete link list above stays in publication order.
+    lead = "https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/"
+    showcase.sort(key=lambda project: project.url != lead)
+    headlines_path = root / HEADLINES
+    headlines = json.loads(headlines_path.read_text(encoding="utf-8")) if headlines_path.exists() else {}
+    showcase = [replace(project, title=headlines.get(project.url, project.title))
+                for project in showcase]
+
     # GitHub's organization sidebar appears at 768px, narrowing the column
     # again. Use a middle layout there as well as on large phones.
     assets = readme.parent / "assets"
@@ -215,8 +230,8 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
             '</picture>\n\n'
             f'<p><a href="{CONTACT_URL}">Contact</a> · <a href="{COMPANY_URL}">About</a> · '
             f'<a href="{PORTFOLIO_URL}">Portfolio</a></p>\n\n'
-            + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
-            + links + '\n</ul>\n</details>')
+            + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
+            + links + '\n</ul>\n</details>\n\n' + practices + profile_text.rstrip())
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
     return {**images,
             root / SNAPSHOT: snapshot_text(projects), readme: new}

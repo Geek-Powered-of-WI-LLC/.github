@@ -9,11 +9,11 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from scripts.build_profile_assets import (
-    FEATURES, ICONS, MOBILE_WIDTH, PROFILE_ALT, SECURITY, RELIABILITY, STACK,
+    ICONS, MOBILE_WIDTH, PROFILE_ALT, SECURITY, RELIABILITY, STACK,
     STANDARDS, STANDARDS_NOTE, ASSURANCE_NOTE, TAGLINE, TILE_STEP, WIDTHS, font, inset,
 )
 from scripts.update_portfolio import (
-    SUMMARIES, Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text,
+    HEADLINES, SUMMARIES, Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text,
     trusted_url, update,
 )
 
@@ -113,7 +113,6 @@ class PortfolioTests(unittest.TestCase):
             span = TILE_STEP * len(ICONS)
             self.assertIn(f"from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}", svg)
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
-            self.assertEqual(len([node for node in root.iter() if node.get("id","").startswith("capability-")]), 4)
             self.assertEqual(len([node for node in root.iter() if node.get("id","").startswith("discipline-")]), 5)
             self.assertIsNotNone(root.find(".//s:g[@mask='url(#tile-mask)']", NS))
             self.assertIsNotNone(root.find(".//s:image[@id='brand-lockup']", NS))
@@ -125,24 +124,15 @@ class PortfolioTests(unittest.TestCase):
         for width in WIDTHS:
             root = ET.fromstring(render(projects, width))
             visible = ["".join(t.itertext()) for t in root.findall(".//s:text", NS)]
-            all_text = " ".join(visible)
-            headings = ["What we build", "Engineering stack", "Security", "Reliability",
-                        "Standards & interoperability", "Portfolio"]
-            positions = [all_text.index(label) for label in headings]
-            self.assertEqual(positions, sorted(positions))
-            for label, lines in FEATURES + STACK:
-                self.assertIn(label, visible)
-                for item in lines:
-                    self.assertIn(item, all_text)
-            for label, action in SECURITY + RELIABILITY:
-                self.assertIn(action, visible)
-            for label, items in STANDARDS:
-                self.assertIn(label, visible)
-                for item in items:
-                    self.assertIn(item.split(" — ")[0], all_text)
-            self.assertIn(STANDARDS_NOTE, all_text)
-            self.assertIn(ASSURANCE_NOTE, visible)
-            self.assertLessEqual(int(root.get("height")), {800: 1550, 500: 1800, 300: 2150, 240: 2300}[width])
+            self.assertLess(visible.index("Selected work"), visible.index("What we build"))
+            for index, (label, outcome, tools) in enumerate(STACK):
+                row = root.find(f".//s:g[@id='discipline-{index}']", NS)
+                copy = " ".join(row.itertext())
+                self.assertIn(label, copy)
+                self.assertIn(" ".join(outcome), copy)
+                for tool in tools:
+                    self.assertIn(tool, copy)
+            self.assertLessEqual(int(root.get("height")), {800: 1200, 500: 1200, 300: 1500, 240: 1600}[width])
 
         with tempfile.TemporaryDirectory() as path:
             root = Path(path)
@@ -150,7 +140,12 @@ class PortfolioTests(unittest.TestCase):
             (root / "profile/README.md").write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
             update(projects, root)
             readme = (root / "profile/README.md").read_text()
-            for label, items in FEATURES + STACK + STANDARDS:
+            self.assertIn("<summary>Practices and standards</summary>", readme)
+            for label, outcome, tools in STACK:
+                self.assertIn(escape(label), readme)
+                self.assertIn(escape(" ".join(outcome)), readme)
+                self.assertIn(escape(" · ".join(tools)), readme)
+            for label, items in STANDARDS:
                 self.assertIn(escape(label), readme)
                 for item in items:
                     self.assertIn(escape(item), readme)
@@ -177,6 +172,27 @@ class PortfolioTests(unittest.TestCase):
             self.assertEqual(load_snapshot(root / "assets-source/portfolio.json"), projects)
             self.assertFalse(update(projects, root))
 
+    def test_editorial_lead_and_headlines_preserve_full_feed_links(self):
+        projects = parse_feed(FIXTURE)
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            (root / "profile").mkdir()
+            (root / "assets-source").mkdir()
+            readme = root / "profile/README.md"
+            readme.write_text("<!-- PORTFOLIO:START -->\n<!-- PORTFOLIO:END -->")
+            (root / HEADLINES).write_text(json.dumps({projects[1].url: "Local news"}))
+            update(projects, root)
+            for card in (root / "profile/assets").glob("profile*.svg"):
+                track = ET.parse(card).find(".//s:g[@class='track']", NS)
+                self.assertEqual(track[0].find(".//s:text", NS).text, "Local news")
+            html = readme.read_text()
+            self.assertLess(html.index(escape(projects[0].title)), html.index(escape(projects[1].title)))
+            self.assertNotIn("Local news", html)
+            self.assertEqual(load_snapshot(root / "assets-source/portfolio.json"), projects)
+            update(projects[:1], root)
+            for card in (root / "profile/assets").glob("profile*.svg"):
+                self.assertNotIn("Local news", card.read_text())
+
     def test_type_hierarchy_and_project_metadata(self):
         projects = parse_feed(FIXTURE)
         for width in WIDTHS:
@@ -188,8 +204,8 @@ class PortfolioTests(unittest.TestCase):
                 tagline = by_text["Build. Host."]
                 self.assertIn(TAGLINE, " ".join(by_text))
                 heading = by_text["What we build"]
-                cap = by_text[FEATURES[0][0]]
-                body = by_text[FEATURES[0][1][0]]
+                cap = by_text[STACK[0][0]]
+                body = next(t for t in all_text if t.text.startswith(STACK[0][1][0]))
                 self.assertGreater(size(tagline),size(heading))
                 self.assertGreater(size(heading),size(cap))
                 self.assertGreater(size(cap),size(body))

@@ -77,8 +77,7 @@ def title_wrap(title, font_size, width, max_lines):
     return lines
 
 
-# Each drawing uses the same 64-unit coordinate space and two inks as the
-# service icons. Unknown feed entries use a document mark.
+# Each drawing uses a 64-unit coordinate space and two inks. Unknown feed entries use a document mark.
 PROJECT_ART = {
     "geek-powered-photo-booth-available-for-rent": (
         "M3 18h13l5-8h22l5 8h13v36H3zM8 13h6M49 25h5",
@@ -119,7 +118,7 @@ def render(projects, width=DESKTOP_WIDTH):
     margin = inset(width)
     panel_width = width - 2 * margin
     padding = 14 if mobile else 20
-    art_width = 120 if width == DESKTOP_WIDTH else 0
+    art_width = 112 if width == DESKTOP_WIDTH else 0
     content_width = panel_width - 2 * padding - art_width
     title_size = font("project", width)
     body_size = font("body", width)
@@ -131,7 +130,7 @@ def render(projects, width=DESKTOP_WIDTH):
     duration = count * 6
     extent = 0
     layouts = []
-    max_title_lines = {DESKTOP_WIDTH: 2, NARROW_WIDTH: 4}.get(width, 3)
+    max_title_lines = 4 if width == NARROW_WIDTH else 3
     for project in projects:
         title_lines = title_wrap(project.title, title_size, content_width, max_title_lines)
         summary_lines = wrap(project.description, body_size, content_width, 5 if mobile else 3)
@@ -151,12 +150,12 @@ def render(projects, width=DESKTOP_WIDTH):
         content.append(text(x, date_y, project_date(project), font("metadata", width), DETAIL))
         layouts.append((project, date_y, "".join(content)))
 
-    panel_height = max(extent + 21 - panel_y, 148 if art_width else 0)
+    panel_height = max(extent + 21 - panel_y, 138 if art_width else 0)
     # Center each complete block in the tallest slide's frame. The artwork,
     # viewport and counter remain anchored across the entire rotation.
     slides = []
     for index, (project, date_y, content) in enumerate(layouts):
-        art = project_art(project, margin+33, panel_y+(panel_height-78)/2, 78) if art_width else ""
+        art = project_art(project, margin+30, panel_y+(panel_height-76)/2, 76) if art_width else ""
         block = f'<g transform="translate(0 {(extent-date_y)/2})">{content}</g>'
         slides.append(f'<g transform="translate({-index * panel_width} 0)">{art}{block}</g>')
     styles = ""
@@ -167,7 +166,7 @@ def render(projects, width=DESKTOP_WIDTH):
         slides.append(f'<g transform="translate({-count * panel_width} 0)">{slides[0]}</g>')
         keyframes = []
         indicators = []
-        bar_width = 45 if width == NARROW_WIDTH else (65 if mobile else 124)
+        bar_width = 0 if width == NARROW_WIDTH else (55 if mobile else 124)
         bar_end = width - margin - 68
         for index in range(count):
             start, hold, end = (index / count * 100, (index + .86) / count * 100,
@@ -194,8 +193,8 @@ def render(projects, width=DESKTOP_WIDTH):
 
     portfolio = f"""<defs><clipPath id="portfolio-clip"><rect x="{margin}" y="{panel_y}" width="{panel_width}" height="{panel_height}" rx="8"/></clipPath>
 <style>{styles}</style></defs>
-{heading("Portfolio", width)}
+{heading("Selected work", width)}
 <rect x="{margin}" y="{panel_y}" width="{panel_width}" height="{panel_height}" rx="8" fill="{SURFACE}" stroke="{RULE}"/>
 <g clip-path="url(#portfolio-clip)"><g class="track">{"".join(slides)}</g></g>
 {status}"""
-    return compose(portfolio, panel_y + panel_height + 14, width)
+    return compose(portfolio, panel_y + panel_height + 2, width)
