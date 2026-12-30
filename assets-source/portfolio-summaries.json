@@ -1,9 +1,37 @@
 {
-  "https://geekpowered.com/geek-powered-photo-booth-available-for-rent/": "Custom event photo capture, branded WordPress galleries, and optional on-site printing.",
-  "https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/": "Websites, article publishing, and integrated e-editions for three local newspapers.",
-  "https://geekpowered.com/scaling-product-listings-with-smart-automation/": "Custom APIs kept product catalogs, inventory, and pricing in sync across storefronts.",
-  "https://geekpowered.com/municipal-website-online-payments-for-village-of-argyle/": "An accessible municipal website with a community calendar and online utility payments.",
-  "https://geekpowered.com/portfolio-town-of-farmington/": "A 4K announcement display and public Wi-Fi throughout Town Hall.",
-  "https://geekpowered.com/digital-signage-for-blanchardville-co-op/": "Custom digital signage for three retail locations and the co-op headquarters.",
-  "https://geekpowered.com/digital-menus-and-communication-modernization/": "Digital menu boards, upgraded internet, and cloud calling with automated routing."
+  "https://geekpowered.com/geek-powered-photo-booth-available-for-rent/": {
+    "title": "Event photo booth",
+    "area": "Software",
+    "summary": "At the Argyle Fish Fry, guests used a number to find and download their photos."
+  },
+  "https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/": {
+    "title": "Three local newspapers",
+    "area": "Software",
+    "summary": "Readers can open one story or flip through a whole issue."
+  },
+  "https://geekpowered.com/scaling-product-listings-with-smart-automation/": {
+    "title": "Inventory sync",
+    "area": "Integrations",
+    "summary": "A toner shop went from updating 300 products by hand to syncing over 1,700."
+  },
+  "https://geekpowered.com/municipal-website-online-payments-for-village-of-argyle/": {
+    "title": "Village of Argyle",
+    "area": "Software",
+    "summary": "Residents can pay a utility bill online and check the village calendar."
+  },
+  "https://geekpowered.com/portfolio-town-of-farmington/": {
+    "title": "Farmington Town Hall",
+    "area": "Infrastructure",
+    "summary": "We installed a 4K noticeboard and public Wi-Fi throughout Town Hall."
+  },
+  "https://geekpowered.com/digital-signage-for-blanchardville-co-op/": {
+    "title": "Blanchardville Co-op",
+    "area": "Infrastructure",
+    "summary": "We set up digital signs at three stores and the co-op headquarters."
+  },
+  "https://geekpowered.com/digital-menus-and-communication-modernization/": {
+    "title": "Central 52",
+    "area": "Infrastructure",
+    "summary": "We upgraded the network, installed digital menus and set up call routing."
+  }
 }

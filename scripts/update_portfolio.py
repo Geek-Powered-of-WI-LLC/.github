@@ -18,12 +18,12 @@ import xml.etree.ElementTree as ET
 
 if __package__:
     from .build_profile_assets import (
-        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, PORTFOLIO_URL, PRINCIPLES, PROFILE_ALT, TAGLINE,
+        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, LAYOUTS, PORTFOLIO_URL, PRINCIPLES, PROFILE_ALT, SOURCES, TAGLINE,
     )
     from .portfolio_svg import project_date, render
 else:
     from build_profile_assets import (
-        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, PORTFOLIO_URL, PRINCIPLES, PROFILE_ALT, TAGLINE,
+        COMPANY_URL, CONTACT_URL, FEATURES, INTRO, LAYOUTS, PORTFOLIO_URL, PRINCIPLES, PROFILE_ALT, SOURCES, TAGLINE,
     )
     from portfolio_svg import project_date, render
 
@@ -33,7 +33,7 @@ MAX_BYTES = 2_000_000
 SNAPSHOT = Path("assets-source/portfolio.json")
 SUMMARIES = Path("assets-source/portfolio-summaries.json")
 START, END = "<!-- PORTFOLIO:START -->", "<!-- PORTFOLIO:END -->"
-GENERATED_SVG = re.compile(r"profile(?:-mobile)?(?:-[0-9a-f]{16})?\.svg")
+GENERATED_SVG = re.compile(r"profile(?:-mobile|-compact|-narrow|-tablet)?(?:-[0-9a-f]{16})?\.svg")
 
 
 def trusted_url(url: str) -> bool:
@@ -168,8 +168,16 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
     # A case study can have an authored summary for the small profile surface.
     summaries_path = root / SUMMARIES
     summaries = json.loads(summaries_path.read_text(encoding="utf-8")) if summaries_path.exists() else {}
-    showcase = [replace(project, description=summaries.get(project.url, project.description))
-                for project in projects]
+    showcase = []
+    captions = {}
+    for project in projects:
+        info = summaries.get(project.url, {})
+        if isinstance(info, str):
+            info = {"summary": info}
+        if info.get("area") and info["area"] not in {name for name, *_ in FEATURES}:
+            raise ValueError("Unknown engineering discipline")
+        captions[project.url] = info
+        showcase.append(replace(project, description=info.get("summary", project.description)))
     alt = escape(PROFILE_ALT, quote=True)
     projects_html = []
     for project in showcase:
@@ -192,27 +200,30 @@ def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]
                     f'<h3>What we build</h3>\n<ul>\n{capabilities}\n</ul>\n'
                     f'<h3>Engineering principles</h3>\n<ul>\n{principles}\n</ul>\n'
                     '</details>\n\n')
-    svg, mobile_svg = render(showcase), render(showcase, mobile=True)
-    ET.fromstring(svg)
-    ET.fromstring(mobile_svg)
-    # Give changed assets a new URL, independent of caches for existing raw
-    # GitHub URLs.
-    desktop_version = sha256(svg.encode("utf-8")).hexdigest()[:16]
-    mobile_version = sha256(mobile_svg.encode("utf-8")).hexdigest()[:16]
-    desktop_name = f"profile-{desktop_version}.svg"
-    mobile_name = f"profile-mobile-{mobile_version}.svg"
-    link = ('<picture>\n'
-            f'  <source media="(max-width: 600px)" srcset="assets/{mobile_name}">\n'
-            f'  <img src="assets/{desktop_name}" width="100%" alt="{alt}">\n'
+    outputs = {}
+    names = {}
+    for name, layout in LAYOUTS.items():
+        image = render(showcase, layout=layout, captions=captions)
+        ET.fromstring(image)
+        digest = sha256(image.encode("utf-8")).hexdigest()[:16]
+        suffix = "" if name == "desktop" else "-" + name
+        names[name] = f"profile{suffix}-{digest}.svg"
+        outputs[readme.parent / "assets" / names[name]] = image
+    sources = "".join(
+        f'  <source media="(max-width: {limit}px)" srcset="assets/{names[name]}">\n'
+        for limit, name in SOURCES
+    )
+    link = (f'<picture>\n{sources}'
+            f'  <img src="assets/{names["desktop"]}" width="100%" alt="{alt}">\n'
             '</picture>\n\n'
-            f'<p><a href="{COMPANY_URL}">Geek Powered</a> · <a href="{PORTFOLIO_URL}">Portfolio</a> · '
+            f'<p><a href="{COMPANY_URL}">Website</a> · <a href="{PORTFOLIO_URL}">Portfolio</a> · '
             f'<a href="{CONTACT_URL}">Contact</a></p>\n\n'
             + profile_text + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
             + links + '\n</ul>\n</details>')
     new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    assets = readme.parent / "assets"
-    return {assets / desktop_name: svg, assets / mobile_name: mobile_svg,
-            root / SNAPSHOT: snapshot_text(projects), readme: new}
+    outputs[root / SNAPSHOT] = snapshot_text(projects)
+    outputs[readme] = new
+    return outputs
 
 
 def update(projects: list[Project], root: Path = ROOT, *, check: bool = False) -> bool:

@@ -9,8 +9,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from scripts.build_profile_assets import (
-    DESKTOP_WIDTH, FEATURES, ICONS, MOBILE_WIDTH, PRINCIPLES, PROFILE_ALT,
-    TAGLINE, TILE_STEP, TYPE, inset,
+    FEATURES, ICONS, LAYOUTS, PRINCIPLES, PROFILE_ALT, SOURCES, TAGLINE,
 )
 from scripts.update_portfolio import (
     SUMMARIES, Project, extract_excerpt, load_snapshot, parse_feed, render, snapshot_text,
@@ -61,7 +60,7 @@ class PortfolioTests(unittest.TestCase):
             self.assertIsNone(xml.find(".//s:script", NS))
             self.assertIn("&lt;script&gt; &amp;", svg)
             self.assertNotIn("@keyframes portfolio",svg)
-            self.assertEqual(xml.attrib["width"], str(MOBILE_WIDTH if mobile else DESKTOP_WIDTH))
+            self.assertEqual(xml.attrib["width"], str(LAYOUTS["mobile" if mobile else "desktop"].width))
 
     def test_animated_showcase_retains_all_projects(self):
         projects = parse_feed(FIXTURE)
@@ -79,7 +78,7 @@ class PortfolioTests(unittest.TestCase):
         for mobile in (False, True):
             svg = render(projects, mobile)
             root = ET.fromstring(svg)
-            w = int(root.attrib["width"]) - 2 * inset(mobile)
+            w = int(root.attrib["width"]) - 2 * LAYOUTS["mobile" if mobile else "desktop"].margin
             track = root.find(".//s:g[@class='track']", NS)
             slides = list(track)
             for index, slide in enumerate(slides[:-1]):
@@ -110,9 +109,9 @@ class PortfolioTests(unittest.TestCase):
         for mobile in (False, True):
             svg = render(parse_feed(FIXTURE), mobile)
             root = ET.fromstring(svg)
-            span = TILE_STEP * len(ICONS)
+            span = LAYOUTS["mobile" if mobile else "desktop"].step * len(ICONS)
             self.assertIn(f"from{{transform:translateX(-{span}px)}}to{{transform:translateX(0px)}}", svg)
-            self.assertIn(f'M2.5 0V{root.attrib["height"]}', svg)
+            self.assertIsNotNone(root.find('.//s:rect[@fill="#f05423"]', NS))
             self.assertEqual(len(root.findall(".//s:svg", NS)), 0)
             self.assertIn("Engineering principles", svg)
             self.assertEqual(len([node for node in root.iter() if node.attrib.get("id","").startswith("capability-")]),4)
@@ -122,7 +121,10 @@ class PortfolioTests(unittest.TestCase):
             self.assertIsNotNone(band)
             siblings = next(list(node) for node in root.iter() if band in list(node))
             self.assertLess(siblings.index(band), siblings.index(logo))
-            self.assertIn('stop-color="#505050"', svg)
+            self.assertIn('id="neutral"', svg)
+            self.assertEqual(len(root.findall(".//s:g[@class='flow']",NS)), 2)
+            stops = root.findall(".//s:linearGradient[@id='tile-fade']/s:stop", NS)
+            self.assertEqual([s.get("stop-color") for s in stops[4:6]], ["black", "black"])
             self.assertNotIn("identity-halo",svg)
             self.assertNotRegex(svg, r'd="M5 \d+H29"')
 
@@ -142,7 +144,7 @@ class PortfolioTests(unittest.TestCase):
                 self.assertIn(description, visible)
             # Size budget for the representative seven-project fixture, scaled
             # to the screenshot reference and narrow mobile content widths.
-            scale = (328 if mobile else 520) / int(root.attrib["width"])
+            scale = (277 if mobile else 520) / int(root.attrib["width"])
             self.assertLessEqual(int(root.attrib["height"]) * scale, 910 if mobile else 680)
             self.assertNotIn("Planned architecture",visible)
             self.assertNotIn("Engineering targets",visible)
@@ -199,13 +201,42 @@ class PortfolioTests(unittest.TestCase):
                 track = root.find(".//s:g[@class='track']",NS)
                 for project,slide in zip(projects,track):
                     lines = slide.findall("s:text",NS)
-                    title = [t.text for t in lines if size(t)==TYPE["project"][int(mobile)]]
-                    self.assertEqual(" ".join(title),project.title)
+                    title = [t.text for t in lines if size(t)==LAYOUTS["mobile" if mobile else "desktop"].project]
+                    self.assertEqual(" ".join(title), project.title)
                     self.assertGreater(size(lines[0]),size(lines[-1]))
                     self.assertEqual(lines[-1].get("font-weight"),"400")
                     self.assertIn(str(project.published.year),lines[-1].text)
                     self.assertEqual([float(t.get("y")) for t in lines],
                                      sorted(float(t.get("y")) for t in lines))
+
+    def test_authored_mobile_size_at_328px(self):
+        summaries = json.loads((Path(__file__).parents[1] / SUMMARIES).read_text())
+        projects = parse_feed(FIXTURE)
+        authored = [Project(p.title, p.url, p.published, summaries[p.url]["summary"]) for p in projects]
+        root = ET.fromstring(render(authored, mobile=True, captions=summaries))
+        self.assertLessEqual(int(root.get("height")) * 328 / int(root.get("width")), 910)
+
+    def test_project_and_discipline_animation_stay_together(self):
+        projects = parse_feed(FIXTURE)
+        captions = {projects[0].url: {"area": "Software", "title": "Event photo booth"}}
+        for layout in LAYOUTS.values():
+            svg = render(projects, layout=layout, captions=captions)
+            root = ET.fromstring(svg)
+            track = root.find(".//s:g[@class='track']", NS)
+            self.assertEqual(track[0][0].text, "Event photo booth")
+            self.assertEqual(track[0][-2].text, "Software")
+            self.assertEqual(len({el[-1].get("y") for el in list(track)[:-1]}), 1)
+            self.assertIn("animation:area1 42s steps(1,end)", svg)
+            self.assertIn("animation:status-0 42s steps(1,end)", svg)
+            self.assertIn(".timer{animation:none;display:none}", svg)
+            self.assertNotIn("@keyframes area0", svg)
+
+    def test_sidebar_reflows_tablet_and_phone(self):
+        widths = [w for w, _ in SOURCES]
+        self.assertEqual(widths, sorted(set(widths)))
+        for width, expected in [(320, "narrow"), (375, "mobile"), (600, "tablet"),
+                                (767, "compact"), (768, "tablet"), (1000, "compact"), (1280, "desktop")]:
+            self.assertEqual(next((key for limit, key in SOURCES if width <= limit), "desktop"), expected)
 
     def test_svg_references_are_local_and_unique(self):
         for mobile in (False, True):
@@ -269,13 +300,13 @@ class PortfolioTests(unittest.TestCase):
             self.assertIn("Read the profile as text",new)
             self.assertIn("Browse individual projects",new)
             self.assertIn('href="https://geekpowered.com/consultation/">Contact</a>', new)
-            self.assertIn('<p><a href="https://geekpowered.com/">Geek Powered</a>', new)
+            self.assertIn('<p><a href="https://geekpowered.com/">Website</a>', new)
             self.assertNotIn("Start a conversation",new)
             self.assertNotIn("<details open",new)
             self.assertTrue(new.startswith("before\n"))
             self.assertTrue(new.endswith("\nafter\n"))
             mobile = next((root / "profile/assets").glob("profile-mobile-*.svg"))
-            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], str(MOBILE_WIDTH))
+            self.assertEqual(ET.parse(mobile).getroot().attrib["width"], str(LAYOUTS["mobile"].width))
             self.assertFalse(update(projects, root))
             self.assertEqual(new, readme.read_text())
 
@@ -294,10 +325,10 @@ class PortfolioTests(unittest.TestCase):
             self.assertTrue(update(projects, root))
             self.assertFalse(legacy.exists())
             before = {card.name for card in assets.iterdir()} - {unrelated.name}
-            self.assertEqual(len(before), 2)
+            self.assertEqual(len(before), len(LAYOUTS))
             self.assertTrue(update(projects[1:], root))
             after = {card.name for card in assets.iterdir()} - {unrelated.name}
-            self.assertEqual(len(after), 2)
+            self.assertEqual(len(after), len(LAYOUTS))
             self.assertFalse(before & after)
             self.assertTrue(all(name in readme.read_text() for name in after))
             self.assertEqual(unrelated.read_text(), "keep")
