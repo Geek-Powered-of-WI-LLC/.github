@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
+from zoneinfo import ZoneInfo
 import re
 import textwrap
 from urllib.parse import urlsplit
@@ -17,25 +18,15 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import xml.etree.ElementTree as ET
 
 if __package__:
-    from .build_profile_assets import (
-        COMPANY_URL, CONTACT_URL, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
-        ASSURANCE_NOTE, RELIABILITY, SECURITY, STACK, STANDARDS, STANDARDS_NOTE, WIDTHS,
-    )
-    from .portfolio_svg import project_date, render
+    from .build_profile_assets import FRAMES, banner
 else:
-    from build_profile_assets import (
-        COMPANY_URL, CONTACT_URL, INTRO, PORTFOLIO_URL, PROFILE_ALT, TAGLINE,
-        ASSURANCE_NOTE, RELIABILITY, SECURITY, STACK, STANDARDS, STANDARDS_NOTE, WIDTHS,
-    )
-    from portfolio_svg import project_date, render
+    from build_profile_assets import FRAMES, banner
 
+SITE_TIMEZONE = ZoneInfo("America/Chicago")
 ROOT = Path(__file__).resolve().parents[1]
 FEED = "https://geekpowered.com/category/portfolio-projects/feed/"
 MAX_BYTES = 2_000_000
 SNAPSHOT = Path("assets-source/portfolio.json")
-HEADLINES = Path("assets-source/portfolio-headlines.json")
-SUMMARIES = Path("assets-source/portfolio-summaries.json")
-START, END = "<!-- PORTFOLIO:START -->", "<!-- PORTFOLIO:END -->"
 GENERATED_SVG = re.compile(r"profile(?:-mobile|-tablet|-narrow)?(?:-[0-9a-f]{16})?\.svg")
 
 
@@ -116,7 +107,7 @@ def parse_feed(raw: bytes) -> list[Project]:
         url = (item.findtext("link") or "").strip()
         date = parsedate_to_datetime(item.findtext("pubDate") or "")
         if not title or len(title) > 240 or not trusted_url(url) or date.tzinfo is None:
-            raise ValueError("Invalid portfolio item; leaving the current card unchanged")
+            raise ValueError("Invalid portfolio item; leaving the current profile unchanged")
         projects.append(Project(title, url, date, extract_excerpt(item.findtext("description") or "")))
     if not projects:
         raise ValueError("The portfolio feed has no published projects")
@@ -162,79 +153,56 @@ def load_snapshot(path: Path) -> list[Project]:
     return sorted(projects, key=lambda item: (item.published, item.url), reverse=True)
 
 
+def region(document: str, name: str) -> tuple[int, int]:
+    """Return the writable area inside a single, ordered pair of markers."""
+    start, end = f"<!-- {name}:START -->", f"<!-- {name}:END -->"
+    if document.count(start) != 1 or document.count(end) != 1 or document.index(start) > document.index(end):
+        raise ValueError(f"README must contain one ordered {name} marker pair")
+    return document.index(start) + len(start), document.index(end)
+
+
+def project_list(projects: list[Project], featured: set[str]) -> str:
+    """Show additional feed links once. The hand-written stories stay put."""
+    rows = []
+    for project in projects:
+        if project.url in featured:
+            continue
+        date = project.published.astimezone(SITE_TIMEZONE)
+        rows.append(f'<li><a href="{escape(project.url, quote=True)}">{escape(project.title)}</a>'
+                    f' · {date:%b %Y}</li>')
+    links = "<ul>\n" + "\n".join(rows) + "\n</ul>\n" if rows else ""
+    return links.rstrip() or '<p><a href="https://geekpowered.com/portfolio/">Full portfolio</a></p>'
+
+
 def build_outputs(projects: list[Project], root: Path = ROOT) -> dict[Path, str]:
     readme = root / "profile/README.md"
     old = readme.read_text(encoding="utf-8")
-    if old.count(START) != 1 or old.count(END) != 1 or old.index(START) > old.index(END):
-        raise ValueError("README must contain one ordered portfolio marker pair")
-    # Full feed titles stay on the links, with shorter headlines on the slides.
-    # A case study can have an authored summary for the small profile surface.
-    summaries_path = root / SUMMARIES
-    summaries = json.loads(summaries_path.read_text(encoding="utf-8")) if summaries_path.exists() else {}
-    showcase = [replace(project, description=summaries.get(project.url, project.description))
-                for project in projects]
-    alt = escape(PROFILE_ALT, quote=True)
-    projects_html = []
-    for project in showcase:
-        description = f" — {escape(project.description)}" if project.description else ""
-        projects_html.append(
-            f'<li><a href="{escape(project.url, quote=True)}">{escape(project.title)}</a> '
-            f'({project_date(project)}){description}</li>'
-        )
-    links = "\n".join(projects_html)
+    top, bottom = region(old, "BANNER")
+    start, end = region(old, "PORTFOLIO")
+    if bottom >= start:
+        raise ValueError("The banner must precede the portfolio")
+    # Exclude previously generated markup when identifying hand-written links.
+    featured = set(re.findall(r'href="([^"]+)"', old[bottom:start]))
+    portfolio = project_list(projects, featured)
 
-    def section(heading, rows):
-        items = "\n".join(f"<li><strong>{escape(label)}</strong> — {escape(description)}</li>"
-                          for label, description in rows)
-        return f"<h3>{escape(heading)}</h3>\n<ul>\n{items}\n</ul>\n"
-
-    profile_text = (
-        '<details>\n<summary>Read the profile as text</summary>\n'
-        f'<p><strong>Geek Powered — {escape(TAGLINE)}</strong> {escape(INTRO)}.</p>\n'
-        + section("What we build", ((label, " ".join(lines)) for label, lines, _ in STACK))
-        + section("Engineering stack", ((label, " · ".join(tools)) for label, _, tools in STACK))
-        + '</details>\n\n'
-    )
-    practices = (
-        '<details>\n<summary>Practices and standards</summary>\n'
-        + section("Security", SECURITY)
-        + section("Reliability", RELIABILITY)
-        + f'<p>{escape(ASSURANCE_NOTE)}</p>\n'
-        + section("Standards & interoperability", ((label, ", ".join(items)) for label, items in STANDARDS))
-        + f'<p>{escape(STANDARDS_NOTE)}</p>\n</details>\n\n'
-    )
-    # Open on the local newspaper case study when it is still in the
-    # feed. The complete link list above stays in publication order.
-    lead = "https://geekpowered.com/preserving-local-journalism-online-for-a-new-generation/"
-    showcase.sort(key=lambda project: project.url != lead)
-    headlines_path = root / HEADLINES
-    headlines = json.loads(headlines_path.read_text(encoding="utf-8")) if headlines_path.exists() else {}
-    showcase = [replace(project, title=headlines.get(project.url, project.title))
-                for project in showcase]
-
-    # GitHub's organization sidebar appears at 768px, narrowing the column
-    # again. Use a middle layout there as well as on large phones.
-    assets = readme.parent / "assets"
-    images = {}
-    for suffix, width in zip(("", "-tablet", "-mobile", "-narrow"), WIDTHS):
-        svg = render(showcase, width)
-        ET.fromstring(svg)
+    outputs = {}
+    names = {}
+    for suffix in FRAMES:
+        svg = banner(suffix)
         version = sha256(svg.encode("utf-8")).hexdigest()[:16]
-        images[assets / f"profile{suffix}-{version}.svg"] = svg
-    desktop, tablet, mobile, narrow = (path.name for path in images)
-    link = ('<picture>\n'
-            f'  <source media="(max-width: 359px)" srcset="assets/{narrow}">\n'
-            f'  <source media="(max-width: 480px)" srcset="assets/{mobile}">\n'
-            f'  <source media="(max-width: 1000px)" srcset="assets/{tablet}">\n'
-            f'  <img src="assets/{desktop}" width="100%" alt="{alt}">\n'
-            '</picture>\n\n'
-            f'<p><a href="{CONTACT_URL}">Contact</a> · <a href="{COMPANY_URL}">About</a> · '
-            f'<a href="{PORTFOLIO_URL}">Portfolio</a></p>\n\n'
-            + '<details>\n<summary>Browse individual projects</summary>\n<ul>\n'
-            + links + '\n</ul>\n</details>\n\n' + practices + profile_text.rstrip())
-    new = old[:old.index(START)+len(START)] + "\n" + link + "\n" + old[old.index(END):]
-    return {**images,
-            root / SNAPSHOT: snapshot_text(projects), readme: new}
+        names[suffix] = f"profile{suffix}-{version}.svg"
+        outputs[readme.parent / "assets" / names[suffix]] = svg
+    picture = (
+        '<p><picture>\n'
+        f'  <source media="(max-width: 480px)" srcset="assets/{names["-mobile"]}">\n'
+        f'  <source media="(max-width: 1000px)" srcset="assets/{names["-tablet"]}">\n'
+        f'  <img src="assets/{names[""]}" width="100%" alt="Geek Powered">\n'
+        '</picture></p>'
+    )
+    outputs[root / SNAPSHOT] = snapshot_text(projects)
+    outputs[readme] = (old[:top] + "\n" + picture + "\n" + old[bottom:start]
+                       + "\n" + portfolio + "\n" + old[end:])
+    return outputs
 
 
 def update(projects: list[Project], root: Path = ROOT, *, check: bool = False) -> bool:
