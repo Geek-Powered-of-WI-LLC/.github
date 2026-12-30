@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="209" viewBox="0 0 240 209">
+<title>Software with PHP, Vue, Go. AI agents with Python, MCP. Integrations with SQL, APIs. Infrastructure with Linux, Proxmox.</title>
+<style>
+:root {--ink:#e5eaf1;--copy:#aebccd;--edge:#a6b6ca;--front:#263445;--side:#151f2c;--top:#415267;--accent:#ff7946;--line:#303e4e}
+@media(prefers-color-scheme:light) {
+  :root {--ink:#152331;--copy:#43556a;--edge:#32445a;--front:#e2e9f0;--side:#aebdce;--top:#f3f6fa;--accent:#e44609;--line:#d6dee7}
+}
+text {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;text-anchor:middle}
+.front {fill:var(--front)} .side {fill:var(--side)} .top {fill:var(--top)}
+.dark {fill:#111a26} .lit {fill:var(--accent);stroke:none}
+.copper {fill:none;stroke:var(--accent);stroke-width:2.7}
+</style>
+<defs>
+  <g id="workstation">
+    <path class="side" d="M12 54v5l28 14 24-12V51L38 41Z"/>
+    <path class="top" d="M12 54l27-13 25 10-25 14Z"/>
+    <path class="front" d="M28 44v10l12 6 9-5V42Z"/>
+    <path class="side" d="M7 14l19-9 45 21v32l-19 9Z" transform="translate(0 -3)"/>
+    <path class="top" d="M7 11l19-9 45 21-19 10Z"/>
+    <path class="front" d="M7 11l45 22v32L7 43Z"/>
+    <path class="dark" d="M11 17l37 18v24L11 41Z"/>
+    <path class="copper" d="M19 28l6 8-6 3m11 4 9 4"/>
+    <path d="M58 37l8-4m-8 9 8-4m-8 9 8-4"/>
+    <circle class="lit" cx="57" cy="55" r="2"/>
+  </g>
+  <g id="agent">
+    <path class="top" d="M12 24 38 11 66 24 40 38Z"/>
+    <path class="side" d="M40 38 66 24v29L40 67Z"/>
+    <path class="front" d="M12 24 40 38v29L12 53Z"/>
+    <path class="side" d="M7 34l5-2 4 2v12l-5 2-4-2Z"/>
+    <path class="dark" d="M14 30 40 43l22-12v15L40 58 14 45Z"/>
+    <path class="lit" d="M21 39l5 2.5V49l-5-2.5Zm10 5 5 2.5V54l-5-2.5Z"/>
+    <path class="front" d="M58 38l8-4 5 2v12l-8 4-5-2Z"/>
+    <path class="side" d="M63 40l8-4v12l-8 4Z"/>
+    <path d="M39 23V7M22 54l9 4.5M46 46l6-3m-6 8 6-3"/>
+    <ellipse cx="39" cy="23" rx="5" ry="2.5" class="side"/>
+    <circle class="lit" cx="39" cy="6" r="4"/>
+  </g>
+  <g id="data">
+    <path class="front" d="M13 18v30a24 11 0 0 0 48 0V18Z"/>
+    <path class="side" stroke="none" d="M38 25v33q17-1 22-9V20Z"/>
+    <ellipse class="top" cx="37" cy="18" rx="24" ry="11"/>
+    <path d="M13 32a24 11 0 0 0 48 0M13 45a24 11 0 0 0 48 0"/>
+    <path class="copper" d="M6 53q4 15 33 15l-5-5m5 5-6 4M68 16Q65 3 44 3l5 5"/>
+    <circle class="lit" cx="23" cy="33" r="2"/><circle class="lit" cx="23" cy="47" r="2"/>
+  </g>
+  <g id="unit">
+    <path class="top" d="M6 16 35 2l37 18-29 14Z"/>
+    <path class="side" d="M43 34l29-14v12L43 46Z"/>
+    <path class="front" d="M6 16l37 18v12L6 28Z"/>
+    <path class="lit" d="M12 23l4 2v4l-4-2Z"/>
+    <path d="M26 31l11 5M26 34l11 5M49 36l16-8"/>
+  </g>
+  <g id="servers">
+    <use href="#unit" y="28"/><use href="#unit" y="14"/><use href="#unit"/>
+  </g>
+</defs>
+<g stroke="var(--edge)" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" fill="none">
+<use href="#workstation" transform="translate(38.16 4) scale(0.56)"/>
+<use href="#agent" transform="translate(158.16 4) scale(0.56)"/>
+<path d="M120 10v190" stroke="var(--line)" stroke-width="1"/>
+<use href="#data" transform="translate(38.16 117) scale(0.56)"/>
+<use href="#servers" transform="translate(158.16 117) scale(0.56)"/>
+</g>
+<text x="60" y="69" font-size="15" font-weight="600" fill="var(--ink)">Software</text>
+<text x="60" y="90" font-size="14" fill="var(--copy)">PHP · Vue · Go</text>
+<text x="180" y="69" font-size="15" font-weight="600" fill="var(--ink)">AI agents</text>
+<text x="180" y="90" font-size="14" fill="var(--copy)">Python · MCP</text>
+<text x="60" y="182" font-size="15" font-weight="600" fill="var(--ink)">Integrations</text>
+<text x="60" y="203" font-size="14" fill="var(--copy)">SQL · APIs</text>
+<text x="180" y="182" font-size="15" font-weight="600" fill="var(--ink)">Infrastructure</text>
+<text x="180" y="203" font-size="14" fill="var(--copy)">Linux · Proxmox</text>
+</svg>

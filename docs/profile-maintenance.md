@@ -1,37 +1,20 @@
-# Public organization profile maintenance
+# Maintaining the GitHub organization profile
 
-GitHub renders `profile/README.md` from the default branch of this public repository. The root README is independent.
+GitHub displays `profile/README.md` from the default branch. Test changes on a review branch and keep the live overview unchanged until approval.
 
-## Authored inputs
+## Where to edit
 
-- `scripts/build_profile_assets.py` controls the company copy, capabilities, principles, banner, and shared SVG styling. All four layouts and the expanded text share the same content definitions.
-- `scripts/portfolio_svg.py` controls project layout and animation. Project dates use the company's Wisconsin time zone so the shown dates match the portfolio site.
-- `scripts/update_portfolio.py` validates and normalizes the RSS feed, prepares display copy, and updates the generated files.
-- `profile/assets/logo.png` is the existing [company lockup](https://geekpowered.com/wp-content/uploads/2025/07/Geek-Vertical-Lockup-Contrast.png). `assets-source/technologies.json` supplies the technology marks. Marks come from [Simple Icons](https://github.com/simple-icons/simple-icons/tree/develop/icons), with WooCommerce and Docker from [Devicon](https://github.com/devicons/devicon/tree/master/icons). The Devicon MIT notice is in `assets-source/devicon-LICENSE.txt`.
-- `assets-source/portfolio-summaries.json` supplies short, reviewed display summaries keyed by project URL. The generator uses the public excerpt for any project without a summary. Feed membership, URLs, titles, and dates drive both the project rotation and link list.
+- Edit the introduction, three stories, operating practices and footer directly in `profile/README.md`. Leave the paired BANNER, TOOLS and PORTFOLIO comments intact. Only the areas between each pair are regenerated.
+- `assets-source/board.svg` contains the circuit traces and chip packaging. `scripts/build_profile_assets.py` places the [existing company logo](https://geekpowered.com/wp-content/uploads/2025/07/Geek-Vertical-Lockup-Contrast.png) and technology marks. The marks in `assets-source/technologies.json` come from [Simple Icons](https://github.com/simple-icons/simple-icons/tree/develop/icons) and [Devicon](https://github.com/devicons/devicon/tree/master/icons). Keep the Devicon license in the source directory.
+- Edit the four equipment drawings and theme colors in `assets-source/equipment.svg`. The AREAS list in `scripts/build_profile_assets.py` supplies the titles, tool examples and text alternative. The grid uses four columns where space permits. GitHub adds an organization sidebar at 768px, so a narrow two-column layout appears again there.
+- Keep the three featured links in the README between the TOOLS and PORTFOLIO blocks. The generator omits those URLs from More projects. It keeps the authored stories in place as they age out of the feed.
+- Keep project targets, planned standards and implementation experience distinct. The profile makes no certification claim.
 
-The capability wording reflects the [public services and case studies](https://geekpowered.com/portfolio/) and reviewed implementation evidence. Agent orchestration and MCP tool extensions support the AI examples. Application manifests and source support PHP and Vue, infrastructure documentation supports Linux and Proxmox, and product catalog and inventory sync work supports SQL and API integration. Authorization, regression testing, restore validation, keyboard access, and protocol integrations informed the principle statements.
+## Review
 
-## Generated outputs
+Use the organization overview column for visual review. The file viewer gives the README a different width. Check the banner, readable tool captions, story links and both disclosures in light and dark themes. Inspect the smallest phone size, the desktop layout and both sides of the breakpoints in BOARD_SOURCES and TOOLS_SOURCES. Tab to each disclosure and toggle it with Enter or Space.
 
-The generator replaces the block between the portfolio markers in `profile/README.md`, builds the four responsive `profile*.svg` files under `profile/assets/`, and records normalized feed data in `assets-source/portfolio.json`. Edit the authored inputs to change the appearance or copy.
-
-The generated SVG filenames include a digest of their contents. This gives each update a new URL on the public profile, where GitHub rewrites relative image links. The generator removes older generated variants after updating the README. The picture sources select an artboard using the browser viewport. GitHub’s page padding and organization sidebar reduce the space available to the README.
-
-| Viewport | SVG width | Layout |
-| --- | ---: | --- |
-| Up to 359 px | 240 | Single service list, stacked practices and a two-line standards heading |
-| 360–480 px | 300 | Two service columns and stacked practices |
-| 481–1000 px | 500 | Icons beside service copy, tools below each discipline, paired practice lists |
-| Above 1000 px | 800 | Four services across, aligned discipline and tool columns, illustrated projects |
-
-The charcoal header protects the white logo in either theme. The animated marks sit below the identity, leaving a clear reading area. The remaining artwork follows the host color scheme. Orange connects the logo to the service illustrations, highlights the AI discipline and marks the current project. Keep group labels and tools separate. The first section describes outcomes, and the stack explains how they are delivered.
-
-Security and Reliability each summarize four practices. Their full names appear in the text profile. WCAG 2.2 AA, OWASP ASVS and NIST SSDF are proposed project targets. Accessibility work, OAuth 2.0 / OIDC and MCP are implementation experience. OpenAPI 3.1 and JSON Schema are planned. Keep these distinctions intact and avoid claims of certification.
-
-Both animations move left to right. Reduced motion leaves a representative set of marks and the first project visible. The count and progress line indicate position. GitHub displays the SVG as an image, so the real links and keyboard-accessible disclosures live in the README. The project list retains full titles even when the graphic shortens a future feed item. New projects without a custom illustration use a document icon on desktop.
-
-For visual checks, measure the actual README column in both themes at 320, 375, 768 and 1280 px viewport widths, plus either side of each breakpoint. Check every project, the loop reset, and the static first frame with reduced motion enabled in the browser. Verify both disclosures with the keyboard. A generator test cannot establish visual quality.
+The generator embeds the artwork in static SVG files and includes a hash in each filename to prevent stale GitHub image caches. Feed changes alone leave those filenames untouched. Commit generated files, including removal of obsolete variants, with their sources.
 
 ## Refresh and verification
 
